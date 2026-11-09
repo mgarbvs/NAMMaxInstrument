@@ -630,14 +630,8 @@ def build():
     lines.append(line("pre_nam_root", 0, "jsloader", 0))
     lines.append(line("pre_nam_root", 0, "nodestate", 0))
 
-    # Route messnamed("nam_state_set_nam_relpath") to nodestate so state.json stays current.
+    # JS sends set_nam_relpath straight to nodestate via getnamed (no global receive).
     # Per-project persistence is handled by live.drop (parameter_enable 1) — see nam_loader.js.
-    boxes.append(newobj("rcv_set_nam_relpath", "receive nam_state_set_nam_relpath",
-                        750, 212, numinlets=1, numoutlets=1, outlettype=[""], w=260))
-    boxes.append(newobj("pre_set_nam_relpath", "prepend set_nam_relpath",
-                        750, 238, numinlets=1, numoutlets=1, outlettype=[""], w=190))
-    lines.append(line("rcv_set_nam_relpath", 0, "pre_set_nam_relpath", 0))
-    lines.append(line("pre_set_nam_relpath", 0, "nodestate", 0))
 
     # NAM trim prefix toggle [104, 148, 14, 14]
     boxes.append(live_toggle("trim_pfx_toggle_nam", "NAM Trim Prefix", "TrimNAM",
@@ -689,27 +683,19 @@ def build():
         lines.append(line(f"pre_{bid}", 0, "jsloader", 0))
 
     # ── Push 3 shadow menus for NAM ───────────────────────────────────────────
-    # Category menu: same wiring as before (receive/prepend-set for index sync).
+    # Category menu: JS sets it via patcher.getnamed (no global receive).
     # Model menu (nam_model_idx): kept for test backward-compat; not in any bank.
     # Per-category menus (Model0…ModelN): JS sends to these via patcher.getnamed;
     #   live.banks swaps which one occupies bank slot 1 when the category changes.
-    for bid, longname, shortname, handler, rcv_name, py_p in [
-        ("nam_cat_idx", "NAM Cat", "NamCat", "select_nam_cat_by_push", "nam_numbox_set_cat", 320),
+    for bid, longname, shortname, handler, py_p in [
+        ("nam_cat_idx", "NAM Cat", "NamCat", "select_nam_cat_by_push", 320),
     ]:
         pre_id    = f"pre_push_{bid}"
-        rcv_id    = f"rcv_set_{bid}"
-        pre_set_id = f"pre_set_{bid}"
         boxes.append(live_push_menu(bid, longname, shortname, py_patch=py_p))
         boxes.append(newobj(pre_id, f"prepend {handler}",
                             940, py_p + 28, numinlets=1, numoutlets=1, outlettype=[""], w=250))
-        boxes.append(newobj(rcv_id, f"receive {rcv_name}",
-                            1210, py_p, numinlets=1, numoutlets=1, outlettype=[""], w=210))
-        boxes.append(newobj(pre_set_id, "prepend set",
-                            1210, py_p + 28, numinlets=1, numoutlets=1, outlettype=[""], w=80))
         lines.append(line(bid, 0, pre_id, 0))
         lines.append(line(pre_id, 0, "jsloader", 0))
-        lines.append(line(rcv_id, 0, pre_set_id, 0))
-        lines.append(line(pre_set_id, 0, bid, 0))
 
     # Per-category NAM model menus — one hidden live.menu per category folder.
     # JS uses patcher.getnamed("Model{i}") to set the index; no receive wiring needed.
@@ -919,19 +905,21 @@ def build():
     lines.append(line("tonestack_on_plus1", 0, "tone_sel", 0))
 
     # ── IR convolution chain ──────────────────────────────────────────────────
-    boxes.append(newobj("ir_buf", "buffer~ ir_buf",
+    # Buffer names use "---", which Live replaces with a per-device id; a plain
+    # name is global, so every NAM instance would read into the same buffer.
+    boxes.append(newobj("ir_buf", "buffer~ ---ir_buf",
                         600, 80, numinlets=2, numoutlets=2,
                         outlettype=["float", "bang"], w=120))
     lines.append(line("jsloader", 5, "ir_buf", 0))  # read <path> messages
 
     # irdisplay~ pipeline: ir_buf bang → process → irdisplay~ → set ir_display → waveform~
-    boxes.append(newobj("ir_display_buf", "buffer~ ir_display 1",
+    boxes.append(newobj("ir_display_buf", "buffer~ ---ir_display 1",
                         600, 110, numinlets=2, numoutlets=1, outlettype=["float"], w=140))
     boxes.append(newobj("irdisplay_obj", "irdisplay~",
                         600, 140, numinlets=1, numoutlets=1, outlettype=["bang"], w=80))
-    boxes.append(msgbox("msg_irdisplay_process", "process ir_display ir_buf",
+    boxes.append(msgbox("msg_irdisplay_process", "process ---ir_display ---ir_buf",
                         750, 110, w=200))
-    boxes.append(msgbox("msg_set_waveform_display", "set ir_display",
+    boxes.append(msgbox("msg_set_waveform_display", "set ---ir_display",
                         600, 170, w=140))
     lines.append(line("ir_buf", 1, "msg_irdisplay_process", 0))
     lines.append(line("msg_irdisplay_process", 0, "irdisplay_obj", 0))
@@ -941,7 +929,7 @@ def build():
     # irconv~ initial arm + re-arm on every read-complete
     boxes.append(newobj("lb_irconv", "loadbang",
                         760, 80, numinlets=0, numoutlets=1, outlettype=["bang"], w=70))
-    boxes.append(msgbox("msg_set_ir", "set ir_buf", 760, 104, w=130))
+    boxes.append(msgbox("msg_set_ir", "set ---ir_buf", 760, 104, w=130))
     lines.append(line("lb_irconv", 0, "msg_set_ir", 0))
     lines.append(line("ir_buf", 1, "msg_set_ir", 0))
     lines.append(line("msg_set_ir", 0, "mconv", 0))
@@ -1088,13 +1076,7 @@ def build():
     lines.append(line("pre_ir_root", 0, "jsloader", 0))
     lines.append(line("pre_ir_root", 0, "nodestate", 0))
 
-    # Route messnamed("nam_state_set_ir_relpath") to nodestate so state.json stays current.
-    boxes.append(newobj("rcv_set_ir_relpath", "receive nam_state_set_ir_relpath",
-                        420, 532, numinlets=1, numoutlets=1, outlettype=[""], w=255))
-    boxes.append(newobj("pre_set_ir_relpath", "prepend set_ir_relpath",
-                        420, 558, numinlets=1, numoutlets=1, outlettype=[""], w=180))
-    lines.append(line("rcv_set_ir_relpath", 0, "pre_set_ir_relpath", 0))
-    lines.append(line("pre_set_ir_relpath", 0, "nodestate", 0))
+    # JS sends set_ir_relpath straight to nodestate via getnamed (no global receive).
 
     # IR trim prefix toggle [746, 148, 14, 14]
     boxes.append(live_toggle("trim_pfx_toggle_ir", "IR Trim Prefix", "TrimIR",
@@ -1147,26 +1129,18 @@ def build():
         lines.append(line(f"pre_{bid}", 0, "jsloader", 0))
 
     # ── Push 3 shadow menus for IR category and file ─────────────────────────────
-    # ir_cat_idx: same wiring as before (receive/prepend-set for index sync).
+    # ir_cat_idx: JS sets it via patcher.getnamed (no global receive).
     # ir_file_idx: kept for test backward-compat; not assigned to any bank.
     # Per-category IRFile menus are added in the NAM section above.
-    for bid, longname, shortname, handler, rcv_name, py_p in [
-        ("ir_cat_idx", "IR Cat", "IRCat", "select_ir_cat_by_push", "ir_numbox_set_cat", 552),
+    for bid, longname, shortname, handler, py_p in [
+        ("ir_cat_idx", "IR Cat", "IRCat", "select_ir_cat_by_push", 552),
     ]:
         pre_id     = f"pre_push_{bid}"
-        rcv_id     = f"rcv_set_{bid}"
-        pre_set_id = f"pre_set_{bid}"
         boxes.append(live_push_menu(bid, longname, shortname, py_patch=py_p))
         boxes.append(newobj(pre_id, f"prepend {handler}",
                             940, py_p + 28, numinlets=1, numoutlets=1, outlettype=[""], w=240))
-        boxes.append(newobj(rcv_id, f"receive {rcv_name}",
-                            1210, py_p, numinlets=1, numoutlets=1, outlettype=[""], w=210))
-        boxes.append(newobj(pre_set_id, "prepend set",
-                            1210, py_p + 28, numinlets=1, numoutlets=1, outlettype=[""], w=80))
         lines.append(line(bid, 0, pre_id, 0))
         lines.append(line(pre_id, 0, "jsloader", 0))
-        lines.append(line(rcv_id, 0, pre_set_id, 0))
-        lines.append(line(pre_set_id, 0, bid, 0))
 
     # IR live.drop [642, 0, 320, 100]
     boxes.append(box(
@@ -1196,7 +1170,7 @@ def build():
         outlettype=["float", "float", "float", "float", "float", "list"],
         patching_rect=[640 + _PX_OFF, _PY_OFF, 320, 100],
         presentation=1, presentation_rect=[642, 0, 320, 100],
-        buffername="ir_display",
+        buffername="---ir_display",
         allowdrag=0, ignoreclick=1, labels=0, ruler=0, vticks=0,
         varname="ir_waveform",
     ))

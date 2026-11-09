@@ -78,6 +78,17 @@ global.autowatch = 0;
 
 var loader = require("../m4l/nam_loader.js");
 
+// Per-device messages: patcher.getnamed(name).message(...) → [name, ...args].
+var objMessages = [];
+loader._internals.setPatcherForTest({ getnamed: function(name) {
+    return { message: function() {
+        objMessages.push([name].concat(Array.prototype.slice.call(arguments)));
+    } };
+} });
+function stateMsgs(selector) {
+    return objMessages.filter(function(c) { return c[0] === "nodestate" && c[1] === selector; });
+}
+
 // ─── test helpers ────────────────────────────────────────────────────
 
 var failures = 0;
@@ -111,6 +122,7 @@ function assertContains(haystack, needle, label) {
 function reset() {
     outletCalls = [];
     messnamedCalls = [];
+    objMessages = [];
     FILES = {};
 }
 
@@ -174,8 +186,8 @@ function reset() {
     var loadCalls = outletCalls.filter(function(c) { return c[0] === 4; });
     assertEq(loadCalls[0], [4, "load", "/Volumes/V/Models/Clean/fender.nam"], "load message");
 
-    var relpathMsg = messnamedCalls.filter(function(c) { return c[0] === "nam_state_set_nam_relpath"; });
-    assertEq(relpathMsg[0], ["nam_state_set_nam_relpath", "Clean/fender.nam"], "relpath persisted");
+    assertEq(stateMsgs("set_nam_relpath")[0], ["nodestate", "set_nam_relpath", "Clean/fender.nam"],
+             "relpath persisted via this device's nodestate");
 })();
 
 // 5. rehydrate with a missing file emits "Missing: <name>" on status outlet
@@ -296,8 +308,8 @@ function reset() {
     var loadCalls = outletCalls.filter(function(c) { return c[0] === 4; });
     assertEq(loadCalls[0], [4, "load", "/Volumes/V/Models/Acoustic Sim.nam"], "(root) file loaded from root path");
 
-    var relpathMsg = messnamedCalls.filter(function(c) { return c[0] === "nam_state_set_nam_relpath"; });
-    assertEq(relpathMsg[0], ["nam_state_set_nam_relpath", "root/Acoustic Sim.nam"], "root relpath stored");
+    assertEq(stateMsgs("set_nam_relpath")[0], ["nodestate", "set_nam_relpath", "root/Acoustic Sim.nam"],
+             "root relpath stored");
 })();
 
 // 12. No loose files → no "root" entry
@@ -333,6 +345,74 @@ function reset() {
     assertEq(hasCab("amp_pedal_cab"), true, "amp_pedal_cab has baked-in cab");
     assertEq(hasCab("amp"), false, "amp alone has no cab");
     assertEq(hasCab(""), false, "unknown gear_type has no cab");
+})();
+
+// 15. Rack preset: each device's own restored live.drop wins over the shared
+//     state.json relpath (last pick by *any* instance). Live copies preset files
+//     into User Library/Imported, so the path isn't under the NAM/IR roots.
+(function() {
+    function setup() {
+        reset();
+        FILES["/Volumes/V/Models"] = { dirs: ["Clean"], files: [] };
+        FILES["/Volumes/V/Models/Clean"] = { dirs: [], files: ["fender.nam", "vox.nam"] };
+        FILES["/Volumes/V/IRs"] = { dirs: ["Cabs"], files: [] };
+        FILES["/Volumes/V/IRs/Cabs"] = { dirs: [], files: ["a.wav", "b.wav"] };
+        loader._internals.setStartupPhaseForTest(true);
+    }
+    var shared = JSON.stringify({
+        nam_root: "/Volumes/V/Models", nam_relpath: "Clean/vox.nam",
+        ir_root: "/Volumes/V/IRs", ir_relpath: "Cabs/b.wav",
+    });
+    var imp = "/Users/me/Music/Ableton/User Library/Imported/";
+    var loads = function() {
+        return outletCalls.filter(function(c) { return c[0] === 4 || c[0] === 5; });
+    };
+    var lastSet = function(out) {
+        var s = outletCalls.filter(function(c) { return c[0] === out && c[1] === "set"; });
+        return s[s.length - 1];
+    };
+
+    // Same filename exists in the library → load own file, select it in menus.
+    setup();
+    loader.load_dropped_nam(imp + "fender.nam");
+    loader.load_dropped_ir(imp + "a.wav");
+    loader.rehydrate(shared);
+    assertEq(loads(), [[4, "load", imp + "fender.nam"], [5, "read", imp + "a.wav"]],
+             "preset: only the device's own model/IR load");
+    assertEq(lastSet(1), [1, "set", 0], "preset: model menu shows own model (fender)");
+    assertEq(lastSet(3), [3, "set", 0], "preset: IR menu shows own IR (a)");
+
+    // Not in the library at all → still load own file, never the shared relpath.
+    setup();
+    loader.load_dropped_nam(imp + "other.nam");
+    loader.load_dropped_ir(imp + "other.wav");
+    loader.rehydrate(shared);
+    assertEq(loads(), [[4, "load", imp + "other.nam"], [5, "read", imp + "other.wav"]],
+             "preset (unmatched): only the device's own model/IR load");
+    assertContains(outletCalls, [1, "append", "other"], "preset (unmatched): model menu shows own model");
+})();
+
+// 16. No crosstalk: messnamed is global across every device in Live, so the
+//     loader must never use it — every message goes to this device's objects.
+(function() {
+    reset();
+    FILES["/Volumes/V/Models"] = { dirs: ["Clean"], files: [] };
+    FILES["/Volumes/V/Models/Clean"] = { dirs: [], files: ["fender.nam", "vox.nam"] };
+    FILES["/Volumes/V/IRs"] = { dirs: ["Cabs"], files: [] };
+    FILES["/Volumes/V/IRs/Cabs"] = { dirs: [], files: ["a.wav", "b.wav"] };
+    loader.set_nam_root("V:/Models");
+    loader.select_nam_cat_by_push(0);
+    loader.select_nam_model_by_push(1);
+    loader.set_ir_root("V:/IRs");
+    loader.select_ir_cat_by_push(0);
+    loader.select_ir_file_by_push(1);
+    loader.rehydrate(JSON.stringify({ nam_root: "/Volumes/V/Models", nam_relpath: "Clean/vox.nam",
+                                      ir_root: "/Volumes/V/IRs", ir_relpath: "Cabs/b.wav" }));
+    assertEq(messnamedCalls, [], "no global messnamed sends");
+    assertContains(objMessages, ["nam_cat_idx", "set", 0], "NAM cat shadow set on this device");
+    assertContains(objMessages, ["ir_cat_idx", "set", 0], "IR cat shadow set on this device");
+    assertEq(stateMsgs("set_ir_relpath")[0], ["nodestate", "set_ir_relpath", "Cabs/a.wav"],
+             "IR relpath persisted via this device's nodestate");
 })();
 
 // ─── done ────────────────────────────────────────────────────────────

@@ -48,23 +48,44 @@ var _patcher = null;
 var _startup_phase = true;
 var _startup_nam_abspath = "";
 var _startup_ir_abspath = "";
+// Guard: setting a live.drop fires its outlet → load_dropped_nam/ir. When WE
+// set it programmatically (mirroring the current selection), suppress that
+// handler so it doesn't clear the model menu down to the single loaded file.
+var _updating_live_drop = false;
 
 function _updateLiveDrop(varname, abspath) {
     if (!_patcher) _patcher = this.patcher;
     var b = _patcher && _patcher.getnamed(varname);
-    if (b) b.message("set", abspath);
+    if (!b) return;
+    _updating_live_drop = true;
+    b.message("set", abspath);
+    _updating_live_drop = false;
 }
 
+// Exact path first, then filename: Live copies a preset's files into
+// User Library/Imported, so a restored live.drop path is usually a copy.
 function _abspathToRelpath(cats, abspath, ext) {
+    var base = abspath.slice(abspath.lastIndexOf("/") + 1);
+    var byName = "";
     for (var i = 0; i < cats.length; i++) {
         var files = listFilesByExt(cats[i].abspath, ext);
         for (var j = 0; j < files.length; j++) {
             if (files[j].abspath === abspath) {
                 return cats[i].name + "/" + files[j].name;
             }
+            if (!byName && files[j].name === base) byName = cats[i].name + "/" + files[j].name;
         }
     }
-    return "";
+    return byName;
+}
+
+// Show a file that isn't in the library as the menu's only entry.
+function _showSingleItem(outIdx, abspath, extRe) {
+    var name = abspath.slice(abspath.lastIndexOf("/") + 1).replace(extRe, "");
+    outlet(outIdx, "clear");
+    outlet(outIdx, "append", name);
+    outlet(outIdx, "set", 0);
+    return name;
 }
 
 // LiveAPI observers for Push 3 out-of-range clamping.
@@ -464,9 +485,12 @@ function fillMenu(outIdx, items, selectIdx) {
     }
 }
 
-// Mirror a umenu selection to the matching live.menu shadow via receive/set.
-function syncPushIndex(receiveName, idx) {
-    messnamed(receiveName, idx);
+// Send to this device's nam_state.js. Not messnamed: that's global in Live,
+// so every NAM instance (and NAMPreamp) would receive it.
+function _sendState(selector, value) {
+    if (!_patcher) _patcher = this.patcher;
+    var b = _patcher && _patcher.getnamed("nodestate");
+    if (b) b.message(selector, value);
 }
 
 
@@ -485,7 +509,7 @@ function _populate_nam_models(idx) {
     idx = parseInt(idx, 10);
     if (isNaN(idx) || idx < 0 || idx >= nam_categories.length) return;
     selected_nam_cat = idx;
-    syncPushIndex("nam_numbox_set_cat", idx);
+    _setPushMenuValue("nam_cat_idx", idx);
     _sendBanksEdit(0, 1, "NAM Model " + idx);
     var cat = nam_categories[idx];
     var raw = listFilesByExt(cat.abspath, ".nam");
@@ -520,13 +544,12 @@ function set_nam_root() {
     fillMenu(OUT_NAM_CAT, nam_categories, 0);
     selected_nam_cat = 0;
     select_nam_category(0);
-    messnamed("nam_state_set_nam_root", p);
 }
 
 function select_nam_category(idx) {
     idx = parseInt(idx, 10);
     if (isNaN(idx) || idx < 0 || idx >= nam_categories.length) return;
-    syncPushIndex("nam_numbox_set_cat", idx);
+    _setPushMenuValue("nam_cat_idx", idx);
     _populate_nam_models(idx);
     if (nam_models.length > 0) select_nam_model(0);
 }
@@ -535,12 +558,11 @@ function select_nam_model(idx) {
     idx = parseInt(idx, 10);
     if (isNaN(idx) || idx < 0 || idx >= nam_models.length) return;
     selected_nam_model = idx;
-    syncPushIndex("nam_numbox_set_model", idx);                     // keeps old shadow menu in sync
     _setPushMenuValue("Model" + selected_nam_cat, idx);             // mirrors to active per-cat menu
     var m = nam_models[idx];
     outlet(OUT_NAM_LOAD, "load", m.abspath);
     setStatus("Loading model: " + m.name);
-    messnamed("nam_state_set_nam_relpath", m.relpath);
+    _sendState("set_nam_relpath", m.relpath);
     _updateLiveDrop("nam_live_drop", m.abspath);
     _coverNamDrop();
 }
@@ -548,7 +570,7 @@ function select_nam_model(idx) {
 // Push-facing selection: Push encoder dials live.numbox which routes here.
 // Clamp the int to the actual range (live.numbox mmax is 99 but folders may
 // have fewer items), drive the umenu via `set <idx>`, then call the standard
-// selection path. syncPushIndex pushes the clamped value back so Push display
+// selection path. _setPushMenuValue pushes the clamped value back so Push display
 // reflects the clamp (otherwise it stays at the over-range value).
 function select_nam_cat_by_push(idx) {
     idx = parseInt(idx, 10);
@@ -574,7 +596,7 @@ function _populate_ir_files(idx) {
     idx = parseInt(idx, 10);
     if (isNaN(idx) || idx < 0 || idx >= ir_categories.length) return;
     selected_ir_cat = idx;
-    syncPushIndex("ir_numbox_set_cat", idx);
+    _setPushMenuValue("ir_cat_idx", idx);
     _sendBanksEdit(0, 4, "IR File " + idx);
     var cat = ir_categories[idx];
     var raw = listFilesByExt(cat.abspath, ".wav");
@@ -606,13 +628,12 @@ function set_ir_root() {
     fillMenu(OUT_IR_CAT, ir_categories, 0);
     selected_ir_cat = 0;
     select_ir_category(0);
-    messnamed("nam_state_set_ir_root", p);
 }
 
 function select_ir_category(idx) {
     idx = parseInt(idx, 10);
     if (isNaN(idx) || idx < 0 || idx >= ir_categories.length) return;
-    syncPushIndex("ir_numbox_set_cat", idx);
+    _setPushMenuValue("ir_cat_idx", idx);
     _populate_ir_files(idx);
     if (ir_files.length > 0) select_ir(0);
 }
@@ -621,13 +642,12 @@ function select_ir(idx) {
     idx = parseInt(idx, 10);
     if (isNaN(idx) || idx < 0 || idx >= ir_files.length) return;
     selected_ir_file = idx;
-    syncPushIndex("ir_numbox_set_file", idx);                  // keeps old shadow menu in sync
     _setPushMenuValue("IRFile" + selected_ir_cat, idx);        // mirrors to active per-cat menu
     var f = ir_files[idx];
     outlet(OUT_IR_LOAD, "read", f.abspath);
     outlet(OUT_IR_NORM, 0.12589);
     setStatus("Loading IR: " + f.name);
-    messnamed("nam_state_set_ir_relpath", f.relpath);
+    _sendState("set_ir_relpath", f.relpath);
     _updateLiveDrop("ir_live_drop", f.abspath);
     _coverIrDrop();
 }
@@ -711,13 +731,10 @@ function next_ir() {
 function load_dropped_nam() {
     var p = maxPathToPosix(arrayfromargs(arguments).join(" "));
     if (!p || !endsWith(p.toLowerCase(), ".nam")) return;
+    if (_updating_live_drop) return;  // programmatic set, not a user drop
     outlet(OUT_NAM_LOAD, "load", p);
     if (_startup_phase) { _startup_nam_abspath = p; return; }
-    var name = p.slice(p.lastIndexOf("/") + 1).replace(/\.nam$/i, "");
-    setStatus("Loaded: " + name);
-    outlet(OUT_NAM_MODEL, "clear");
-    outlet(OUT_NAM_MODEL, "append", name);
-    outlet(OUT_NAM_MODEL, "set", 0);
+    setStatus("Loaded: " + _showSingleItem(OUT_NAM_MODEL, p, /\.nam$/i));
     _coverNamDrop();
 }
 function load_dropped_ir() {
@@ -790,13 +807,14 @@ function rehydrate() {
         nam_categories = _buildCategories(nam_root, ".nam");
         _syncPushNames("nam_cat_idx", nam_categories);
             if (nam_categories.length > 0) {
-            // live.drop fires the per-project path before rehydrate runs.
-            // Use it to sync UI; if found, skip re-loading (already loaded).
+            // live.drop fires this device's own saved path before rehydrate
+            // runs and load_dropped_nam already loaded it. It wins over
+            // state.nam_relpath, which is the last pick of *any* instance.
             var nDropPath = _startup_nam_abspath;
             _startup_nam_abspath = "";
-            var nrel = (nDropPath && _abspathToRelpath(nam_categories, nDropPath, ".nam"))
-                       || state.nam_relpath || "";
-            var skipLoad = nDropPath && nrel; // live.drop already loaded the model
+            var nrel = nDropPath ? _abspathToRelpath(nam_categories, nDropPath, ".nam")
+                                 : (state.nam_relpath || "");
+            var skipLoad = !!nDropPath;
             var nresolved = resolveRelpath(nam_categories, nrel, ".nam");
             var nCatIdx = nresolved.catIdx >= 0 ? nresolved.catIdx : 0;
             var nFileIdx = nresolved.fileIdx >= 0 ? nresolved.fileIdx : 0;
@@ -807,7 +825,6 @@ function rehydrate() {
                 outlet(OUT_NAM_MODEL, "set", nFileIdx);
                 if (skipLoad) {
                     selected_nam_model = nFileIdx;
-                    syncPushIndex("nam_numbox_set_model", nFileIdx);
                     _setPushMenuValue("Model" + selected_nam_cat, nFileIdx);
                 } else {
                     select_nam_model(nFileIdx);
@@ -816,6 +833,7 @@ function rehydrate() {
             if (nrel && (nresolved.catIdx < 0 || nresolved.fileIdx < 0)) {
                 setStatus("Missing: " + nrel);
             }
+            if (nDropPath && !nrel) _showSingleItem(OUT_NAM_MODEL, nDropPath, /\.nam$/i);
         } else {
             fillMenu(OUT_NAM_CAT, nam_categories, 0);
         }
@@ -827,9 +845,9 @@ function rehydrate() {
             if (ir_categories.length > 0) {
             var iDropPath = _startup_ir_abspath;
             _startup_ir_abspath = "";
-            var irel = (iDropPath && _abspathToRelpath(ir_categories, iDropPath, ".wav"))
-                       || state.ir_relpath || "";
-            var iSkipLoad = iDropPath && irel;
+            var irel = iDropPath ? _abspathToRelpath(ir_categories, iDropPath, ".wav")
+                                 : (state.ir_relpath || "");
+            var iSkipLoad = !!iDropPath;
             var iresolved = resolveRelpath(ir_categories, irel, ".wav");
             var iCatIdx = iresolved.catIdx >= 0 ? iresolved.catIdx : 0;
             var iFileIdx = iresolved.fileIdx >= 0 ? iresolved.fileIdx : 0;
@@ -840,7 +858,6 @@ function rehydrate() {
                 outlet(OUT_IR, "set", iFileIdx);
                 if (iSkipLoad) {
                     selected_ir_file = iFileIdx;
-                    syncPushIndex("ir_numbox_set_file", iFileIdx);
                     _setPushMenuValue("IRFile" + selected_ir_cat, iFileIdx);
                 } else {
                     select_ir(iFileIdx);
@@ -849,6 +866,7 @@ function rehydrate() {
             if (irel && (iresolved.catIdx < 0 || iresolved.fileIdx < 0)) {
                 setStatus("Missing: " + irel);
             }
+            if (iDropPath && !irel) _showSingleItem(OUT_IR, iDropPath, /\.(aiff?|wav)$/i);
         } else {
             fillMenu(OUT_IR_CAT, ir_categories, 0);
         }
@@ -895,7 +913,10 @@ if (typeof module !== "undefined" && module.exports) {
         set_trim_prefix_nam: set_trim_prefix_nam,
         set_trim_prefix_ir: set_trim_prefix_ir,
         rehydrate: rehydrate,
+        load_dropped_nam: load_dropped_nam,
+        load_dropped_ir: load_dropped_ir,
         _internals: {
+            setStartupPhaseForTest: function(v) { _startup_phase = v; },
             getNamModels: function() { return nam_models; },
             getIrFiles: function() { return ir_files; },
             populateNamModels: _populate_nam_models,

@@ -16,8 +16,14 @@
 const maxApi = require("max-api");
 const fs     = require("fs");
 const path   = require("path");
+const os     = require("os");
 
-const STATE_FILE = path.join(__dirname, "state.json");
+// Not __dirname: in a frozen device that's a fresh temp folder per load
+// (temp64-live/mxt/NAM_coll_u<id>/), so state would never survive a reload.
+const STATE_DIR  = path.join(os.homedir(), "Documents", "NAM");
+const STATE_FILE = path.join(STATE_DIR, "nam_state.json");
+// Pre-fix location; read once so unfrozen installs keep their saved roots.
+const LEGACY_STATE_FILE = path.join(__dirname, "state.json");
 
 let state = {
     nam_root: "",
@@ -29,8 +35,9 @@ let state = {
 
 function load() {
     try {
-        if (fs.existsSync(STATE_FILE)) {
-            const raw = fs.readFileSync(STATE_FILE, "utf-8");
+        const file = fs.existsSync(STATE_FILE) ? STATE_FILE : LEGACY_STATE_FILE;
+        if (fs.existsSync(file)) {
+            const raw = fs.readFileSync(file, "utf-8");
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === "object") {
                 state.nam_root = parsed.nam_root || "";
@@ -47,6 +54,7 @@ function load() {
 function save() {
     const tmp = STATE_FILE + ".tmp";
     try {
+        fs.mkdirSync(STATE_DIR, { recursive: true });
         fs.writeFileSync(tmp, JSON.stringify(state, null, 2), "utf-8");
         fs.renameSync(tmp, STATE_FILE);
     } catch (e) {

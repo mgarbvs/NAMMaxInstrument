@@ -1000,44 +1000,6 @@
 			},
 			{
 				"box": {
-					"id": "rcv_set_nam_relpath",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						750,
-						212,
-						260,
-						22
-					],
-					"text": "receive nam_state_set_nam_relpath",
-					"varname": "rcv_set_nam_relpath"
-				}
-			},
-			{
-				"box": {
-					"id": "pre_set_nam_relpath",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						750,
-						238,
-						190,
-						22
-					],
-					"text": "prepend set_nam_relpath",
-					"varname": "pre_set_nam_relpath"
-				}
-			},
-			{
-				"box": {
 					"id": "trim_pfx_toggle_nam",
 					"maxclass": "live.toggle",
 					"numinlets": 1,
@@ -1494,21 +1456,31 @@
 							"parameter_enum": [
 								"1960 Fender Tweed Deluxe 5E3",
 								"1970s Sunn Concert Lead + 2x15 Cab",
+								"1997 Match Brave 2x12",
+								"2016 Cadillac SRX",
+								"5150 Stealth 100w Mesa OS Full Rig - Blue, Red and Green",
+								"A1",
 								"A2",
 								"API 512c",
 								"Ali's Hardwares",
+								"Ampeg SVT Classic with 6x10",
 								"Avalon AD2022 Preamp",
 								"Bass Pedalboard",
+								"Dumble ODS #102 Ford Hyper Accuracy+",
 								"Dumble Steel String Singer",
+								"Dumble Steel String Singer needs IR",
 								"Fender Deluxe Reverb '65 Reissue _ Clean _ SM57 + Royer R-121 + Room",
 								"Fender Deluxe Reverb II - clean and overdrive",
 								"Fender Super Reverb 1977",
 								"J. Rockett _The Jeff_ Archer",
 								"Loose files",
+								"Marshall 1960BV V30 and G12T75",
+								"Mesa Boogie Mark IIc+",
 								"Neve 31102 Stereo Pair Console Pre & EQ",
 								"Peavey 240 Standard + 2x15 Sunn Cab",
 								"Roland JC 120B Jazz Chorus",
-								"Silvertone Model 1484 Twin Twelve - Vintage Mid 60s"
+								"Silvertone Model 1484 Twin Twelve - Vintage Mid 60s",
+								"UOZ BOD-1\u3000A2"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -1536,44 +1508,6 @@
 					],
 					"text": "prepend select_nam_cat_by_push",
 					"varname": "pre_push_nam_cat_idx"
-				}
-			},
-			{
-				"box": {
-					"id": "rcv_set_nam_cat_idx",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						1210,
-						320,
-						210,
-						22
-					],
-					"text": "receive nam_numbox_set_cat",
-					"varname": "rcv_set_nam_cat_idx"
-				}
-			},
-			{
-				"box": {
-					"id": "pre_set_nam_cat_idx",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						1210,
-						348,
-						80,
-						22
-					],
-					"text": "prepend set",
-					"varname": "pre_set_nam_cat_idx"
 				}
 			},
 			{
@@ -1724,7 +1658,8 @@
 							"parameter_shortname": "Model2",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"Deluxe Reverb"
+								"Hi",
+								"Lo"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -1778,12 +1713,10 @@
 							"parameter_shortname": "Model3",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"left mic gain 3",
-								"left mic gain 5",
-								"left mic gain 8",
-								"right mic gain 3",
-								"right mic gain 5",
-								"right mic gain 8"
+								"BOTTOM SPEAKERS (SPORTS TALK RADIO VOLUME)",
+								"BOTTOM SPEAKERS (VOLUME 55)",
+								"BOTTOM SPEAKERS + DEATH BY AUDIO REVERBERATION MACHINE",
+								"TOP SPEAKERS (VOLUME 55)"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -1837,26 +1770,9 @@
 							"parameter_shortname": "Model4",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"1073 Mic -20",
-								"Avalon 737 Hot GS",
-								"Avalon 737 Moderate GS",
-								"Avalon 737 Normal  GS",
-								"Dangerous Convert AD+",
-								"Fatso warm 1",
-								"Frontliner line and saturation",
-								"Neve 1073 (Hi)+3(3.2Kz)-2 (110Hz)+3",
-								"Neve 1073 -10 GS",
-								"Neve 1073 -15 GS",
-								"Neve 1073 -20 GS",
-								"Neve1073 +10db A",
-								"Neve1073 +5db A",
-								"Neve1073 Normal A",
-								"Neve8066 Bus L",
-								"Neve8066 Bus R",
-								"Phoenix Acent Pre",
-								"Prism Cnvrtr",
-								"Shadow Hill  Discrete iron",
-								"TubeTech SMS"
+								"Blue Mesa OS - jp_is_out_of_tune",
+								"Green SD1 Mesa OS - jp_is_out_of_tune",
+								"Red Mesa OS - jp_is_out_of_tune"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -1910,16 +1826,7 @@
 							"parameter_shortname": "Model5",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"22 dB - Chan 1",
-								"22 dB - Chan 2",
-								"30 dB - Chan 1",
-								"30 dB - Chan 2",
-								"38 dB - Chan 1",
-								"38 dB - Chan 2",
-								"46 dB - Chan 1",
-								"46 dB - Chan 2",
-								"54 dB - Chan 1",
-								"54 dB - Chan 2"
+								""
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -1973,10 +1880,7 @@
 							"parameter_shortname": "Model6",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"B7K - Bass Comp Jr",
-								"BSF - Bass Comp Jr - B7K",
-								"BSF - Bass Comp Jr",
-								"Bass Comp Jr"
+								"Deluxe Reverb"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2030,9 +1934,12 @@
 							"parameter_shortname": "Model7",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"Clean",
-								"Drive 1",
-								"Drive 2"
+								"left mic gain 3",
+								"left mic gain 5",
+								"left mic gain 8",
+								"right mic gain 3",
+								"right mic gain 5",
+								"right mic gain 8"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2086,12 +1993,26 @@
 							"parameter_shortname": "Model8",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"Fender DRRI _ Clean _ Room Only _ Full Rig",
-								"Fender DRRI _ Clean _ SM57 + Royer R-121 (No Room) _ Full Rig",
-								"Fender DRRI _ Clean _ SM57 + Royer R-121 + Room _ Full Rig",
-								"NEW VERSION _ Fender DRRI _ Clean _ Room Only _ Full Rig",
-								"NEW VERSION _ Fender DRRI _ Clean _ SM57 + Royer R-121 (No Room) _ Full Rig",
-								"NEW VERSION _ Fender DRRI _ Clean _ SM57 + Royer R-121 + Room _ Full Rig"
+								"1073 Mic -20",
+								"Avalon 737 Hot GS",
+								"Avalon 737 Moderate GS",
+								"Avalon 737 Normal  GS",
+								"Dangerous Convert AD+",
+								"Fatso warm 1",
+								"Frontliner line and saturation",
+								"Neve 1073 (Hi)+3(3.2Kz)-2 (110Hz)+3",
+								"Neve 1073 -10 GS",
+								"Neve 1073 -15 GS",
+								"Neve 1073 -20 GS",
+								"Neve1073 +10db A",
+								"Neve1073 +5db A",
+								"Neve1073 Normal A",
+								"Neve8066 Bus L",
+								"Neve8066 Bus R",
+								"Phoenix Acent Pre",
+								"Prism Cnvrtr",
+								"Shadow Hill  Discrete iron",
+								"TubeTech SMS"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2145,18 +2066,14 @@
 							"parameter_shortname": "Model9",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"DRII_v3_t1_b3_p5_PR30",
-								"DRII_v3_t1_b3_p5_SM57",
-								"DRII_v3_t3_b3_p5_PR-30",
-								"DRII_v3_t3_b3_p5_SM57",
-								"DRII_v3pB_t3_b3_p5_PR30",
-								"DRII_v3pb_t3_b3_p5_SM57",
-								"DRIIcrnch_v5_g5_Mv3_t4_m7p_b3_p5_PR30",
-								"DRIIcrnch_v5_g5_Mv3_t4_m7p_b3_p7_SM57",
-								"DRIIcrnch_v5_g7_Mv3_t4_m7_b3_p5_PR30",
-								"DRIIcruch_v5_g7_Mv3_t4_m7_b3_p5_SM57",
-								"DRIIoverdSM57_v4_g5_Mv3_t4_m5p_b3_p5",
-								"Deluxe Reverb II_two overdrives into clean channel with SM57"
+								"Gain 10 Ultra Lo and Hi MD 421",
+								"Gain 10 Ultra Lo and Hi SM57",
+								"MD 421",
+								"SM75",
+								"Ultra Hi MD 421",
+								"Ultra Hi SM57",
+								"Ultra Lo MD 421",
+								"Ultra Lo SM57"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2210,9 +2127,16 @@
 							"parameter_shortname": "Model10",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"AKG 414",
-								"sm57 and AKG 414",
-								"sm57"
+								"22 dB - Chan 1",
+								"22 dB - Chan 2",
+								"30 dB - Chan 1",
+								"30 dB - Chan 2",
+								"38 dB - Chan 1",
+								"38 dB - Chan 2",
+								"46 dB - Chan 1",
+								"46 dB - Chan 2",
+								"54 dB - Chan 1",
+								"54 dB - Chan 2"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2266,13 +2190,10 @@
 							"parameter_shortname": "Model11",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"Clean Boost",
-								"Gain 10 - Treble Boost",
-								"Gain 10",
-								"Gain 2.5",
-								"Gain 5",
-								"Gain 7.5 - Treble Boost",
-								"Gain 7.5"
+								"B7K - Bass Comp Jr",
+								"BSF - Bass Comp Jr - B7K",
+								"BSF - Bass Comp Jr",
+								"Bass Comp Jr"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2326,13 +2247,89 @@
 							"parameter_shortname": "Model12",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"1964 VOX AC50 Mk. I (Potentially ex-beatles)",
-								"1976 Fender Princeton Reverb - Silverface",
-								"Acoustic Sim",
-								"JHS Colour Box V2",
-								"Neve + 1176 + 1176",
-								"Sovtek Green Russian Big Muff Clone",
-								"Sunn Lucky Number 7 Capture"
+								"SLAMMIN_DUMBLE_FORD_CLN_BALANCED_S",
+								"SLAMMIN_DUMBLE_FORD_CLN_CARLTONISH_2_S",
+								"SLAMMIN_DUMBLE_FORD_CLN_CARLTONISH_S",
+								"SLAMMIN_DUMBLE_FORD_CLN_FORDISH_S",
+								"SLAMMIN_DUMBLE_FORD_CLN_GRITTY_S",
+								"SLAMMIN_DUMBLE_FORD_CLN_HIGHMV_CINNAMON_S",
+								"SLAMMIN_DUMBLE_FORD_CLN_HIGHMV_LOCUTDRIVE_S",
+								"SLAMMIN_DUMBLE_FORD_CLN_KLEAN_S",
+								"SLAMMIN_DUMBLE_FORD_CLN_MAIN_S",
+								"SLAMMIN_DUMBLE_FORD_CLN_MAIN_WARM_S",
+								"SLAMMIN_DUMBLE_FORD_CLN_PAB_CRUNCHY_S",
+								"SLAMMIN_DUMBLE_FORD_CLN_SCOOP_S",
+								"SLAMMIN_DUMBLE_FORD_CLN_TREBLE_S",
+								"SLAMMIN_DUMBLE_FORD_CLN_WARM_S",
+								"SLAMMIN_DUMBLE_FORD_OD_BLUESY_2_S",
+								"SLAMMIN_DUMBLE_FORD_OD_BLUESY_S",
+								"SLAMMIN_DUMBLE_FORD_OD_BRIGHT_GAINY_S",
+								"SLAMMIN_DUMBLE_FORD_OD_BRIGHT_LOGAIN_S",
+								"SLAMMIN_DUMBLE_FORD_OD_CARLOSANTA_S",
+								"SLAMMIN_DUMBLE_FORD_OD_CARLTON_2_S",
+								"SLAMMIN_DUMBLE_FORD_OD_CARLTON_3_S",
+								"SLAMMIN_DUMBLE_FORD_OD_CARLTON_4_S",
+								"SLAMMIN_DUMBLE_FORD_OD_CARLTON_S",
+								"SLAMMIN_DUMBLE_FORD_OD_CRUNCHY_ALLSWITCHES_2_S",
+								"SLAMMIN_DUMBLE_FORD_OD_CRUNCHY_ALLSWITCHES_3_S",
+								"SLAMMIN_DUMBLE_FORD_OD_CRUNCHY_ALLSWITCHES_S",
+								"SLAMMIN_DUMBLE_FORD_OD_CRUNCHY_MIDS_S",
+								"SLAMMIN_DUMBLE_FORD_OD_FORD_2_S",
+								"SLAMMIN_DUMBLE_FORD_OD_FORD_3_S",
+								"SLAMMIN_DUMBLE_FORD_OD_FORD_4_S",
+								"SLAMMIN_DUMBLE_FORD_OD_FORD_5_S",
+								"SLAMMIN_DUMBLE_FORD_OD_FORD_6_S",
+								"SLAMMIN_DUMBLE_FORD_OD_FORD_S",
+								"SLAMMIN_DUMBLE_FORD_OD_HERMANS_2_S",
+								"SLAMMIN_DUMBLE_FORD_OD_HERMANS_S",
+								"SLAMMIN_DUMBLE_FORD_OD_HIGH_MV_ALLSWITCHES_S",
+								"SLAMMIN_DUMBLE_FORD_OD_HIGH_MV_ALLSWITCHES_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_HIGH_MV_BRIGHT_S",
+								"SLAMMIN_DUMBLE_FORD_OD_HIGH_MV_FAT_S",
+								"SLAMMIN_DUMBLE_FORD_OD_HIGH_MV_FAT_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_HIGH_MV_MIDS_S",
+								"SLAMMIN_DUMBLE_FORD_OD_HIGH_MV_SCOOP_S",
+								"SLAMMIN_DUMBLE_FORD_OD_HIGH_MV_SCOOP_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_MAIN_S",
+								"SLAMMIN_DUMBLE_FORD_OD_MAIN_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_MICK_2_S",
+								"SLAMMIN_DUMBLE_FORD_OD_OPEN_LARRY_S",
+								"SLAMMIN_DUMBLE_FORD_OD_OPEN_ROBBEN_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_BRITE_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_BRITE_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_CLEAR_DRIVE_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_CLEAR_DRIVE_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_CRUNCH_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_CRUNCH_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_DRIVE_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_HIGAIN_ALT_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_HIGAIN_ALT_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_HIGAIN_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_HIGAIN_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_HIGH_MV_MELLOW_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_HIGH_MV_MELLOW_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_HIGH_MV_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_HIGH_MV_SHARP_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_HIGH_MV_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_JAZZ_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_MAIN_GAINY_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_MAIN_GAINY_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_MAIN_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_MICK_2_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_MICK_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_MICK_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_SPARKLY_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_SPARKLY_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_THICK_S",
+								"SLAMMIN_DUMBLE_FORD_OD_PAB_THICK_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_SMOOTH_2_S",
+								"SLAMMIN_DUMBLE_FORD_OD_SMOOTH_S",
+								"SLAMMIN_DUMBLE_FORD_OD_THICK_LOGAIN_S",
+								"SLAMMIN_DUMBLE_FORD_OD_THICK_LOGAIN_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_VHIGH_MV_HIGAIN_ALL_S",
+								"SLAMMIN_DUMBLE_FORD_OD_VHIGH_MV_HIGAIN_ALL_XS",
+								"SLAMMIN_DUMBLE_FORD_OD_VHIGH_MV_HIGAIN_S",
+								"SLAMMIN_DUMBLE_FORD_OD_VHIGH_MV_HIGAIN_TIGHT_S"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2386,16 +2383,9 @@
 							"parameter_shortname": "Model13",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"30 - L",
-								"30 - R",
-								"40 - L",
-								"40 - R",
-								"50 - L",
-								"50 - R",
-								"60 - L",
-								"60 - R",
-								"70 - L",
-								"70 - R"
+								"Clean",
+								"Drive 1",
+								"Drive 2"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2449,16 +2439,9 @@
 							"parameter_shortname": "Model14",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"M160 - MIDDLE - BRIGHT_HI",
-								"M160 - MIDDLE - JUMPED",
-								"MD 421 - CAP EDGE - BRIGHT_HI",
-								"MD 421 - CAP EDGE - JUMPED",
-								"MD 421 - CENTER - JUMPED",
-								"MD 421 - EDGE - JUMPED",
-								"MD 421 - MIDDLE - JUMPED",
-								"MD 421 - OFF AXIS + 45 DEGREES - JUMPED",
-								"SM57 - CAP EDGE - BRIGHT_HI",
-								"SM57 - CAP EDGE - JUMPED"
+								"Clean",
+								"Drive 1",
+								"Drive 2"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2512,12 +2495,12 @@
 							"parameter_shortname": "Model15",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"Off - SM57 & Royer 101",
-								"Off, Royer 101",
-								"Off, SM57",
-								"On, Royer R-101 & SM57",
-								"On, Royer R-101",
-								"On, SM57"
+								"Fender DRRI _ Clean _ Room Only _ Full Rig",
+								"Fender DRRI _ Clean _ SM57 + Royer R-121 (No Room) _ Full Rig",
+								"Fender DRRI _ Clean _ SM57 + Royer R-121 + Room _ Full Rig",
+								"NEW VERSION _ Fender DRRI _ Clean _ Room Only _ Full Rig",
+								"NEW VERSION _ Fender DRRI _ Clean _ SM57 + Royer R-121 (No Room) _ Full Rig",
+								"NEW VERSION _ Fender DRRI _ Clean _ SM57 + Royer R-121 + Room _ Full Rig"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2571,15 +2554,18 @@
 							"parameter_shortname": "Model16",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"V10 - Mic Sum",
-								"V10 - R121",
-								"V10 - SM57",
-								"V4 - Mic Sum",
-								"V4 - R121",
-								"V4 - SM57",
-								"V6 - Mic Sum",
-								"V6 - R121",
-								"V6 - SM57"
+								"DRII_v3_t1_b3_p5_PR30",
+								"DRII_v3_t1_b3_p5_SM57",
+								"DRII_v3_t3_b3_p5_PR-30",
+								"DRII_v3_t3_b3_p5_SM57",
+								"DRII_v3pB_t3_b3_p5_PR30",
+								"DRII_v3pb_t3_b3_p5_SM57",
+								"DRIIcrnch_v5_g5_Mv3_t4_m7p_b3_p5_PR30",
+								"DRIIcrnch_v5_g5_Mv3_t4_m7p_b3_p7_SM57",
+								"DRIIcrnch_v5_g7_Mv3_t4_m7_b3_p5_PR30",
+								"DRIIcruch_v5_g7_Mv3_t4_m7_b3_p5_SM57",
+								"DRIIoverdSM57_v4_g5_Mv3_t4_m5p_b3_p5",
+								"Deluxe Reverb II_two overdrives into clean channel with SM57"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2611,6 +2597,593 @@
 			},
 			{
 				"box": {
+					"id": "Model17",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						788,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "NAM Model 17",
+							"parameter_shortname": "Model17",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"AKG 414",
+								"sm57 and AKG 414",
+								"sm57"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "Model17"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_Model17",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						812,
+						270,
+						22
+					],
+					"text": "prepend select_nam_model_by_push",
+					"varname": "pre_push_Model17"
+				}
+			},
+			{
+				"box": {
+					"id": "Model18",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						812,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "NAM Model 18",
+							"parameter_shortname": "Model18",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"Clean Boost",
+								"Gain 10 - Treble Boost",
+								"Gain 10",
+								"Gain 2.5",
+								"Gain 5",
+								"Gain 7.5 - Treble Boost",
+								"Gain 7.5"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "Model18"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_Model18",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						836,
+						270,
+						22
+					],
+					"text": "prepend select_nam_model_by_push",
+					"varname": "pre_push_Model18"
+				}
+			},
+			{
+				"box": {
+					"id": "Model19",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						836,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "NAM Model 19",
+							"parameter_shortname": "Model19",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"1964 VOX AC50 Mk. I (Potentially ex-beatles)",
+								"1976 Fender Princeton Reverb - Silverface",
+								"Acoustic Sim",
+								"JHS Colour Box V2",
+								"Neve + 1176 + 1176",
+								"Sovtek Green Russian Big Muff Clone",
+								"Sunn Lucky Number 7 Capture"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "Model19"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_Model19",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						860,
+						270,
+						22
+					],
+					"text": "prepend select_nam_model_by_push",
+					"varname": "pre_push_Model19"
+				}
+			},
+			{
+				"box": {
+					"id": "Model20",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						860,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "NAM Model 20",
+							"parameter_shortname": "Model20",
+							"parameter_type": 2,
+							"parameter_enum": [
+								""
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "Model20"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_Model20",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						884,
+						270,
+						22
+					],
+					"text": "prepend select_nam_model_by_push",
+					"varname": "pre_push_Model20"
+				}
+			},
+			{
+				"box": {
+					"id": "Model21",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						884,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "NAM Model 21",
+							"parameter_shortname": "Model21",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"IIc+",
+								"IIc+_1"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "Model21"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_Model21",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						908,
+						270,
+						22
+					],
+					"text": "prepend select_nam_model_by_push",
+					"varname": "pre_push_Model21"
+				}
+			},
+			{
+				"box": {
+					"id": "Model22",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						908,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "NAM Model 22",
+							"parameter_shortname": "Model22",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"30 - L",
+								"30 - R",
+								"40 - L",
+								"40 - R",
+								"50 - L",
+								"50 - R",
+								"60 - L",
+								"60 - R",
+								"70 - L",
+								"70 - R"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "Model22"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_Model22",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						932,
+						270,
+						22
+					],
+					"text": "prepend select_nam_model_by_push",
+					"varname": "pre_push_Model22"
+				}
+			},
+			{
+				"box": {
+					"id": "Model23",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						932,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "NAM Model 23",
+							"parameter_shortname": "Model23",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"M160 - MIDDLE - BRIGHT_HI",
+								"M160 - MIDDLE - JUMPED",
+								"MD 421 - CAP EDGE - BRIGHT_HI",
+								"MD 421 - CAP EDGE - JUMPED",
+								"MD 421 - CENTER - JUMPED",
+								"MD 421 - EDGE - JUMPED",
+								"MD 421 - MIDDLE - JUMPED",
+								"MD 421 - OFF AXIS + 45 DEGREES - JUMPED",
+								"SM57 - CAP EDGE - BRIGHT_HI",
+								"SM57 - CAP EDGE - JUMPED"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "Model23"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_Model23",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						956,
+						270,
+						22
+					],
+					"text": "prepend select_nam_model_by_push",
+					"varname": "pre_push_Model23"
+				}
+			},
+			{
+				"box": {
+					"id": "Model24",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						956,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "NAM Model 24",
+							"parameter_shortname": "Model24",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"Off - SM57 & Royer 101",
+								"Off, Royer 101",
+								"Off, SM57",
+								"On, Royer R-101 & SM57",
+								"On, Royer R-101",
+								"On, SM57"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "Model24"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_Model24",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						980,
+						270,
+						22
+					],
+					"text": "prepend select_nam_model_by_push",
+					"varname": "pre_push_Model24"
+				}
+			},
+			{
+				"box": {
+					"id": "Model25",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						980,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "NAM Model 25",
+							"parameter_shortname": "Model25",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"V10 - Mic Sum",
+								"V10 - R121",
+								"V10 - SM57",
+								"V4 - Mic Sum",
+								"V4 - R121",
+								"V4 - SM57",
+								"V6 - Mic Sum",
+								"V6 - R121",
+								"V6 - SM57"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "Model25"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_Model25",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						1004,
+						270,
+						22
+					],
+					"text": "prepend select_nam_model_by_push",
+					"varname": "pre_push_Model25"
+				}
+			},
+			{
+				"box": {
+					"id": "Model26",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						1004,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "NAM Model 26",
+							"parameter_shortname": "Model26",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"D3_O3_C10",
+								"D6_O6_C10"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "Model26"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_Model26",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						1028,
+						270,
+						22
+					],
+					"text": "prepend select_nam_model_by_push",
+					"varname": "pre_push_Model26"
+				}
+			},
+			{
+				"box": {
 					"id": "IRFile0",
 					"maxclass": "live.menu",
 					"numinlets": 1,
@@ -2621,7 +3194,7 @@
 					],
 					"patching_rect": [
 						940,
-						828,
+						1068,
 						60,
 						22
 					],
@@ -2699,7 +3272,7 @@
 					],
 					"patching_rect": [
 						940,
-						852,
+						1092,
 						260,
 						22
 					],
@@ -2719,7 +3292,7 @@
 					],
 					"patching_rect": [
 						940,
-						852,
+						1092,
 						60,
 						22
 					],
@@ -2760,7 +3333,7 @@
 					],
 					"patching_rect": [
 						940,
-						876,
+						1116,
 						260,
 						22
 					],
@@ -2780,7 +3353,7 @@
 					],
 					"patching_rect": [
 						940,
-						876,
+						1116,
 						60,
 						22
 					],
@@ -2820,7 +3393,7 @@
 					],
 					"patching_rect": [
 						940,
-						900,
+						1140,
 						260,
 						22
 					],
@@ -2840,7 +3413,7 @@
 					],
 					"patching_rect": [
 						940,
-						900,
+						1140,
 						60,
 						22
 					],
@@ -2852,10 +3425,10 @@
 							"parameter_shortname": "IRFile3",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"BIG - 48 24",
-								"BIG",
-								"LEAN - 48 24",
-								"LEAN"
+								"high",
+								"low",
+								"lower",
+								"mid"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2877,7 +3450,7 @@
 					],
 					"patching_rect": [
 						940,
-						924,
+						1164,
 						260,
 						22
 					],
@@ -2897,7 +3470,7 @@
 					],
 					"patching_rect": [
 						940,
-						924,
+						1164,
 						60,
 						22
 					],
@@ -2909,7 +3482,10 @@
 							"parameter_shortname": "IRFile4",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"Mesa_OS_4x12_57_m160"
+								"BIG - 48 24",
+								"BIG",
+								"LEAN - 48 24",
+								"LEAN"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2931,12 +3507,130 @@
 					],
 					"patching_rect": [
 						940,
-						948,
+						1188,
 						260,
 						22
 					],
 					"text": "prepend select_ir_file_by_push",
 					"varname": "pre_push_IRFile4"
+				}
+			},
+			{
+				"box": {
+					"id": "IRFile5",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						1188,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "IR File 5",
+							"parameter_shortname": "IRFile5",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"FatPlate",
+								"JazzHall",
+								"LargeChamber",
+								"LargeHall",
+								"LargePlate",
+								"LargeWoodRoom",
+								"MediumPlate",
+								"SmallChamber",
+								"SmallPlate",
+								"SmallWoodRoom",
+								"ThinPlate"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "IRFile5"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_IRFile5",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						1212,
+						260,
+						22
+					],
+					"text": "prepend select_ir_file_by_push",
+					"varname": "pre_push_IRFile5"
+				}
+			},
+			{
+				"box": {
+					"id": "IRFile6",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						1212,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "IR File 6",
+							"parameter_shortname": "IRFile6",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"Mesa_OS_4x12_57_m160"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "IRFile6"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_IRFile6",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						1236,
+						260,
+						22
+					],
+					"text": "prepend select_ir_file_by_push",
+					"varname": "pre_push_IRFile6"
 				}
 			},
 			{
@@ -3814,7 +4508,7 @@
 						120,
 						22
 					],
-					"text": "buffer~ ir_buf",
+					"text": "buffer~ ---ir_buf",
 					"varname": "ir_buf"
 				}
 			},
@@ -3833,7 +4527,7 @@
 						140,
 						22
 					],
-					"text": "buffer~ ir_display 1",
+					"text": "buffer~ ---ir_display 1",
 					"varname": "ir_display_buf"
 				}
 			},
@@ -3871,7 +4565,7 @@
 						200,
 						22
 					],
-					"text": "process ir_display ir_buf",
+					"text": "process ---ir_display ---ir_buf",
 					"varname": "msg_irdisplay_process"
 				}
 			},
@@ -3890,7 +4584,7 @@
 						140,
 						22
 					],
-					"text": "set ir_display",
+					"text": "set ---ir_display",
 					"varname": "msg_set_waveform_display"
 				}
 			},
@@ -3928,7 +4622,7 @@
 						130,
 						22
 					],
-					"text": "set ir_buf",
+					"text": "set ---ir_buf",
 					"varname": "msg_set_ir"
 				}
 			},
@@ -4638,44 +5332,6 @@
 			},
 			{
 				"box": {
-					"id": "rcv_set_ir_relpath",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						420,
-						532,
-						255,
-						22
-					],
-					"text": "receive nam_state_set_ir_relpath",
-					"varname": "rcv_set_ir_relpath"
-				}
-			},
-			{
-				"box": {
-					"id": "pre_set_ir_relpath",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						420,
-						558,
-						180,
-						22
-					],
-					"text": "prepend set_ir_relpath",
-					"varname": "pre_set_ir_relpath"
-				}
-			},
-			{
-				"box": {
 					"id": "trim_pfx_toggle_ir",
 					"maxclass": "live.toggle",
 					"numinlets": 1,
@@ -5133,7 +5789,9 @@
 								"1971 Fender Twin Reverb Cabinet with Oxford 12T6-10 IR Collection",
 								"Bass Ampeg SVT  8x10",
 								"Celestion V30",
+								"Empty Classroom",
 								"Fender Deluxe Reverb Mix Ready",
+								"Lexicon 480L Altiverb",
 								"Loose files"
 							],
 							"parameter_initial_enable": 1,
@@ -5162,44 +5820,6 @@
 					],
 					"text": "prepend select_ir_cat_by_push",
 					"varname": "pre_push_ir_cat_idx"
-				}
-			},
-			{
-				"box": {
-					"id": "rcv_set_ir_cat_idx",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						1210,
-						552,
-						210,
-						22
-					],
-					"text": "receive ir_numbox_set_cat",
-					"varname": "rcv_set_ir_cat_idx"
-				}
-			},
-			{
-				"box": {
-					"id": "pre_set_ir_cat_idx",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						1210,
-						580,
-						80,
-						22
-					],
-					"text": "prepend set",
-					"varname": "pre_set_ir_cat_idx"
 				}
 			},
 			{
@@ -5286,7 +5906,7 @@
 						320,
 						100
 					],
-					"buffername": "ir_display",
+					"buffername": "---ir_display",
 					"allowdrag": 0,
 					"ignoreclick": 1,
 					"labels": 0,
@@ -5876,30 +6496,6 @@
 			{
 				"patchline": {
 					"source": [
-						"rcv_set_nam_relpath",
-						0
-					],
-					"destination": [
-						"pre_set_nam_relpath",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"pre_set_nam_relpath",
-						0
-					],
-					"destination": [
-						"nodestate",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
 						"trim_pfx_toggle_nam",
 						0
 					],
@@ -6109,30 +6705,6 @@
 					],
 					"destination": [
 						"jsloader",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"rcv_set_nam_cat_idx",
-						0
-					],
-					"destination": [
-						"pre_set_nam_cat_idx",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"pre_set_nam_cat_idx",
-						0
-					],
-					"destination": [
-						"nam_cat_idx",
 						0
 					]
 				}
@@ -6548,6 +7120,246 @@
 			{
 				"patchline": {
 					"source": [
+						"Model17",
+						0
+					],
+					"destination": [
+						"pre_push_Model17",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_Model17",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"Model18",
+						0
+					],
+					"destination": [
+						"pre_push_Model18",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_Model18",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"Model19",
+						0
+					],
+					"destination": [
+						"pre_push_Model19",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_Model19",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"Model20",
+						0
+					],
+					"destination": [
+						"pre_push_Model20",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_Model20",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"Model21",
+						0
+					],
+					"destination": [
+						"pre_push_Model21",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_Model21",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"Model22",
+						0
+					],
+					"destination": [
+						"pre_push_Model22",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_Model22",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"Model23",
+						0
+					],
+					"destination": [
+						"pre_push_Model23",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_Model23",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"Model24",
+						0
+					],
+					"destination": [
+						"pre_push_Model24",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_Model24",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"Model25",
+						0
+					],
+					"destination": [
+						"pre_push_Model25",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_Model25",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"Model26",
+						0
+					],
+					"destination": [
+						"pre_push_Model26",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_Model26",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"IRFile0",
 						0
 					],
@@ -6657,6 +7469,54 @@
 				"patchline": {
 					"source": [
 						"pre_push_IRFile4",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"IRFile5",
+						0
+					],
+					"destination": [
+						"pre_push_IRFile5",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_IRFile5",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"IRFile6",
+						0
+					],
+					"destination": [
+						"pre_push_IRFile6",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_IRFile6",
 						0
 					],
 					"destination": [
@@ -7760,30 +8620,6 @@
 			{
 				"patchline": {
 					"source": [
-						"rcv_set_ir_relpath",
-						0
-					],
-					"destination": [
-						"pre_set_ir_relpath",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"pre_set_ir_relpath",
-						0
-					],
-					"destination": [
-						"nodestate",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
 						"trim_pfx_toggle_ir",
 						0
 					],
@@ -8000,30 +8836,6 @@
 			{
 				"patchline": {
 					"source": [
-						"rcv_set_ir_cat_idx",
-						0
-					],
-					"destination": [
-						"pre_set_ir_cat_idx",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"pre_set_ir_cat_idx",
-						0
-					],
-					"destination": [
-						"ir_cat_idx",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
 						"ir_live_drop",
 						0
 					],
@@ -8207,6 +9019,56 @@
 				"Model16",
 				0
 			],
+			"Model17": [
+				"NAM Model 17",
+				"Model17",
+				0
+			],
+			"Model18": [
+				"NAM Model 18",
+				"Model18",
+				0
+			],
+			"Model19": [
+				"NAM Model 19",
+				"Model19",
+				0
+			],
+			"Model20": [
+				"NAM Model 20",
+				"Model20",
+				0
+			],
+			"Model21": [
+				"NAM Model 21",
+				"Model21",
+				0
+			],
+			"Model22": [
+				"NAM Model 22",
+				"Model22",
+				0
+			],
+			"Model23": [
+				"NAM Model 23",
+				"Model23",
+				0
+			],
+			"Model24": [
+				"NAM Model 24",
+				"Model24",
+				0
+			],
+			"Model25": [
+				"NAM Model 25",
+				"Model25",
+				0
+			],
+			"Model26": [
+				"NAM Model 26",
+				"Model26",
+				0
+			],
 			"IRFile0": [
 				"IR File 0",
 				"IRFile0",
@@ -8230,6 +9092,16 @@
 			"IRFile4": [
 				"IR File 4",
 				"IRFile4",
+				0
+			],
+			"IRFile5": [
+				"IR File 5",
+				"IRFile5",
+				0
+			],
+			"IRFile6": [
+				"IR File 6",
+				"IRFile6",
 				0
 			],
 			"nam_live_drop": [
