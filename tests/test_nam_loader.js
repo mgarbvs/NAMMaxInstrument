@@ -236,7 +236,7 @@ function reset() {
     outletCalls = [];
     loader.select_ir(0);
     var loadCalls = outletCalls.filter(function(c) { return c[0] === 5; });
-    assertEq(loadCalls[0][1], "read", "IR uses read message");
+    assertEq(loadCalls[0][1], "replace", "IR uses replace message (resizes buffer~ to the file)");
 })();
 
 // 8. Trim prefix: IR files with long shared prefix are trimmed to the suffix
@@ -276,7 +276,7 @@ function reset() {
     outletCalls = [];
     loader.select_ir(1);
     var loadCalls = outletCalls.filter(function(c) { return c[0] === 5; });
-    assertEq(loadCalls[0], [5, "read", "/Volumes/V/IRs/FenderTwin/1971 Fender Twin - i5 - Cone.wav"], "relpath uses original filename");
+    assertEq(loadCalls[0], [5, "replace", "/Volumes/V/IRs/FenderTwin/1971 Fender Twin - i5 - Cone.wav"], "relpath uses original filename");
 })();
 
 // 10. Loose .nam files at root get a synthetic "root" category
@@ -377,7 +377,7 @@ function reset() {
     loader.load_dropped_nam(imp + "fender.nam");
     loader.load_dropped_ir(imp + "a.wav");
     loader.rehydrate(shared);
-    assertEq(loads(), [[4, "load", imp + "fender.nam"], [5, "read", imp + "a.wav"]],
+    assertEq(loads(), [[4, "load", imp + "fender.nam"], [5, "replace", imp + "a.wav"]],
              "preset: only the device's own model/IR load");
     assertEq(lastSet(1), [1, "set", 0], "preset: model menu shows own model (fender)");
     assertEq(lastSet(3), [3, "set", 0], "preset: IR menu shows own IR (a)");
@@ -387,7 +387,7 @@ function reset() {
     loader.load_dropped_nam(imp + "other.nam");
     loader.load_dropped_ir(imp + "other.wav");
     loader.rehydrate(shared);
-    assertEq(loads(), [[4, "load", imp + "other.nam"], [5, "read", imp + "other.wav"]],
+    assertEq(loads(), [[4, "load", imp + "other.nam"], [5, "replace", imp + "other.wav"]],
              "preset (unmatched): only the device's own model/IR load");
     assertContains(outletCalls, [1, "append", "other"], "preset (unmatched): model menu shows own model");
 })();

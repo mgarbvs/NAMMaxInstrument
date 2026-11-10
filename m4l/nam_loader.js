@@ -7,7 +7,7 @@
 //   2 — IR category umenu       (clear / append <name> / set <idx>)
 //   3 — IR umenu                (clear / append <name> / set <idx>)
 //   4 — nam~ load message       (load <abspath>)
-//   5 — buffer~ ir_buf message  (read <abspath>)
+//   5 — buffer~ ir_buf message  (replace <abspath>: read + resize to the file)
 //   6 — status text             (set <message>)
 //
 // The Max JS runtime is ES5-ish — avoid arrow functions and `const`/`let`
@@ -644,7 +644,7 @@ function select_ir(idx) {
     selected_ir_file = idx;
     _setPushMenuValue("IRFile" + selected_ir_cat, idx);        // mirrors to active per-cat menu
     var f = ir_files[idx];
-    outlet(OUT_IR_LOAD, "read", f.abspath);
+    outlet(OUT_IR_LOAD, "replace", f.abspath);
     outlet(OUT_IR_NORM, 0.12589);
     setStatus("Loading IR: " + f.name);
     _sendState("set_ir_relpath", f.relpath);
@@ -742,7 +742,7 @@ function load_dropped_ir() {
     if (!p) return;
     var pl = p.toLowerCase();
     if (!endsWith(pl, ".wav") && !endsWith(pl, ".aif") && !endsWith(pl, ".aiff")) return;
-    outlet(OUT_IR_LOAD, "read", p);
+    outlet(OUT_IR_LOAD, "replace", p);
     outlet(OUT_IR_NORM, 0.12589);
     if (_startup_phase) { _startup_ir_abspath = p; return; }
     setStatus("Loading IR: " + p.slice(p.lastIndexOf("/") + 1));
@@ -774,12 +774,12 @@ function set_trim_prefix_ir(val) {
 }
 
 // Called when live.thisdevice outlet 1 fires (host sample rate changed).
-// ResamplingNAM adapts the model side automatically; we only need to re-read
-// ir_buf so buffer~ resamples the WAV to the new host SR, which re-arms
-// irconv~ and re-reports PDC via the existing read-complete chain.
+// Re-read ir_buf so the read-complete chain re-sends "set" to irconv~, which
+// resamples the IR to the new host SR. nam~ reloads its model on a host-rate
+// change and resamples around it when the rates differ.
 function sr_changed() {
     if (selected_ir_file >= 0 && selected_ir_file < ir_files.length) {
-        outlet(OUT_IR_LOAD, "read", ir_files[selected_ir_file].abspath);
+        outlet(OUT_IR_LOAD, "replace", ir_files[selected_ir_file].abspath);
     }
 }
 

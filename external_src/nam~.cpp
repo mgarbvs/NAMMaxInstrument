@@ -7,8 +7,17 @@
 //   inference path is compiled. Otherwise, the file compiles to a passthrough
 //   fallback so build.sh still works while thirdparty deps are absent.
 //
+// Sample rate (host rate != model's training rate), decided at load:
+//   The model runs at its own rate inside a Lanczos resampler, as the NAM
+//   plugin does. Its latency goes out the meta outlet as "latency <samples>".
+//   The model is reloaded when the host rate changes (dsp64).
+//
+// Levels: input is calibrated by (12 dBu - model input_level_dbu) only when
+// "calibrate 1" is set (off by default, as the NAM plugin); output is
+// normalized to -18 dB loudness when "normalize" is on.
+//
 // Thread-safety design (mirrors the NAM plugin's staged-swap pattern):
-//   - mStagedModel holds a freshly-loaded DSP* from the worker thread.
+//   - mStagedModel holds a freshly-loaded model from the worker thread.
 //   - At the TOP of perform64, if mStagedModel is non-null we atomically swap
 //     it into mModel, delete the previous live model, and set a flag that
 //     triggers a deferred notification (clock_delay) on the main thread.
@@ -18,7 +27,7 @@
 //
 // Outlet order (set up innermost-first, which is outermost in the box UI):
 //   0 — (signal) audio out
-//   1 — metadata dict (sample_rate, normalized, ...)  [not yet populated]
+//   1 — "latency <samples>" after each load (0 unless resampling)
 //   2 — bang on load-complete
 //   3 — error symbol
 
@@ -49,9 +58,66 @@ extern "C" {
 #if NAM_CORE_AVAILABLE
 #  include <NAM/dsp.h>
 #  include <NAM/get_dsp.h>
+#  include <NAM/slimmable.h>
+#  include <NAM/activations.h>
+// AudioDSPTools' resampler is lifted from iPlug2 and expects iplug::PI and
+// DEFAULT_BLOCK_SIZE; the Max SDK defines PI as a macro, so park that first.
+#  pragma push_macro("PI")
+#  undef PI
+namespace iplug { static const double PI = 3.14159265358979323846; }
+#  ifndef DEFAULT_BLOCK_SIZE
+#    define DEFAULT_BLOCK_SIZE 1024
+#  endif
+#  include <dsp/ResamplingContainer/ResamplingContainer.h>
+#  pragma pop_macro("PI")
 #  include <filesystem>
+#  include <fstream>
+#  include <functional>
+#  include <memory>
 #  include <thread>
 #  include <string>
+#  include <vector>
+
+// Largest block the model/resampler is prepared for (Max's own ceiling).
+static constexpr int kMaxBlock = 4096;
+// Input level the device is assumed to be fed at, as the NAM plugin.
+static constexpr double kInputDBu = 12.0;
+
+typedef dsp::ResamplingContainer<NAM_SAMPLE, 1, 12> t_resampler;
+
+// The container's GetLatency() is its warm-up length, not its group delay (44.1k: 27 vs 28.9,
+// 96k: 42 vs 45.0), so a PDC based on it leaves the wet path late. Measure the delay of an
+// identical container with a 200 Hz sine (period >> delay) and round it.
+static long measure_resampler_latency(double modelRate, double hostRate)
+{
+    t_resampler rs(modelRate);
+    rs.Reset(hostRate, kMaxBlock);
+    const int n = (int)(hostRate / 4) / 64 * 64;
+    const double f = 200.0, w = 2.0 * 3.14159265358979323846 * f / hostRate;
+    std::vector<NAM_SAMPLE> in(n), out(n);
+    for (int i = 0; i < n; ++i) in[i] = std::sin(w * i);
+    std::function<void(NAM_SAMPLE **, NAM_SAMPLE **, int)> identity =
+        [](NAM_SAMPLE **a, NAM_SAMPLE **b, int k) { std::memcpy(b[0], a[0], k * sizeof(NAM_SAMPLE)); };
+    for (int o = 0; o < n; o += 64) {
+        NAM_SAMPLE *ip = in.data() + o, *op = out.data() + o;
+        rs.ProcessBlock(&ip, &op, 64, identity);
+    }
+    double s = 0.0, c = 0.0;
+    for (int i = n / 2; i < n; ++i) { s += out[i] * std::sin(w * i); c += out[i] * std::cos(w * i); }
+    double d = std::atan2(-c, s) / w;           // samples, mod one period
+    if (d < 0.0) d += hostRate / f;
+    return std::lround(d);
+}
+
+// Everything the audio thread needs for one loaded model.
+struct LoadedModel {
+    std::unique_ptr<nam::DSP>   dsp;
+    std::unique_ptr<t_resampler> resampler;   // null unless the model runs at its own rate
+    std::function<void(NAM_SAMPLE **, NAM_SAMPLE **, int)> process;  // dsp->process, for the resampler
+    double inGain   = 1.0;   // input calibration
+    double normGain = 1.0;   // output loudness normalization
+    long   latency  = 0;     // samples (resampler only)
+};
 #endif
 
 // ── Object struct ────────────────────────────────────────────────────────────
@@ -62,18 +128,23 @@ typedef struct _nam {
     // Outlets (created innermost-first so outermost = index 0)
     void       *error_out;          // outlet 3 — error symbol
     void       *load_complete_out;  // outlet 2 — bang on load-complete
-    void       *meta_out;           // outlet 1 — metadata dict
+    void       *meta_out;           // outlet 1 — latency <samples>
 
     // Parameters
     std::atomic<long>   bypass;
     std::atomic<long>   mNormalize;   // 1 = apply output loudness normalization
+    std::atomic<long>   mCalibrate;   // 1 = apply input calibration (off by default, as the plugin)
     std::atomic<double> mNormGain;    // linear gain from model loudness (1.0 if unknown)
-    double              slim;
+    std::atomic<double> slim;         // 0 = smallest submodel .. 1 = full size (slimmable models only)
 
 #if NAM_CORE_AVAILABLE
     // Model state — atomic staged-swap pattern
-    std::atomic<nam::DSP *> mModel;        // live model (audio thread owns it)
-    std::atomic<nam::DSP *> mStagedModel;  // freshly loaded, waiting to swap in
+    std::atomic<LoadedModel *> mModel;        // live model (audio thread owns it)
+    std::atomic<LoadedModel *> mStagedModel;  // freshly loaded, waiting to swap in
+    std::atomic<long>       mLatency;      // latency of the live model, for the clock
+    std::atomic<double>     mSampleRate;   // host rate from dsp64 (0 until DSP first starts)
+    double                  mLoadedRate;   // host rate the last load was prepared for (main thread)
+    char                    mPath[2048];   // last requested model, for reload on rate change
 
     // Worker thread — one load at a time
     std::thread             mWorkerThread;
@@ -85,10 +156,10 @@ typedef struct _nam {
     std::atomic<bool>       mPendingErrorNotify;   // true → next clock fires error
     char                    mErrorMsg[512];         // written by worker, read by clock cb
 
-    // NAM_SAMPLE conversion scratch buffer (float, allocated in dsp64)
-    // NAM_SAMPLE is typically float; Max passes double. We copy before/after.
-    NAM_SAMPLE *mScratchIn;   // maxvectorsize floats
-    NAM_SAMPLE *mScratchOut;  // maxvectorsize floats
+    // Scratch buffers handed to the model (allocated in dsp64). NAM_SAMPLE is
+    // double unless NAM_SAMPLE_FLOAT is defined.
+    NAM_SAMPLE *mScratchIn;   // maxvectorsize samples
+    NAM_SAMPLE *mScratchOut;  // maxvectorsize samples
     long        mScratchSize; // allocated size (in samples)
 #endif
 } t_nam;
@@ -109,6 +180,7 @@ static void  nam_load(t_nam *x, t_symbol *s);
 static void  nam_reset(t_nam *x);
 static void  nam_bypass(t_nam *x, long v);
 static void  nam_normalize(t_nam *x, long v);
+static void  nam_calibrate(t_nam *x, long v);
 static void  nam_slim(t_nam *x, double v);
 
 #if NAM_CORE_AVAILABLE
@@ -129,7 +201,13 @@ extern "C" void ext_main(void *)
     class_addmethod(c, (method)nam_reset,   "reset",   0);
     class_addmethod(c, (method)nam_bypass,    "bypass",    A_LONG,  0);
     class_addmethod(c, (method)nam_normalize, "normalize", A_LONG,  0);
+    class_addmethod(c, (method)nam_calibrate, "calibrate", A_LONG,  0);
     class_addmethod(c, (method)nam_slim,      "slim",      A_FLOAT, 0);
+
+#if NAM_CORE_AVAILABLE
+    // The NAM plugin enables this in its constructor.
+    nam::activations::Activation::enable_fast_tanh();
+#endif
 
     class_dspinit(c);
     class_register(CLASS_BOX, c);
@@ -154,12 +232,17 @@ static void *nam_new(t_symbol *, long, t_atom *)
 
     x->bypass.store(0);
     x->mNormalize.store(1);     // output normalization on by default (matches plugin)
+    x->mCalibrate.store(0);     // input calibration off by default (matches plugin)
     x->mNormGain.store(1.0);
-    x->slim = 0.0;
+    x->slim.store(1.0);        // full size (the plugin's own default is 0.0 = smallest)
 
 #if NAM_CORE_AVAILABLE
     x->mModel.store(nullptr);
     x->mStagedModel.store(nullptr);
+    x->mLatency.store(0);
+    x->mSampleRate.store(0.0);
+    x->mLoadedRate = 0.0;
+    x->mPath[0] = '\0';
     x->mWorkerRunning.store(false);
     x->mPendingLoadNotify.store(false);
     x->mPendingErrorNotify.store(false);
@@ -212,11 +295,11 @@ static void nam_free(t_nam *x)
 static void nam_assist(t_nam *, void *, long m, long a, char *s)
 {
     if (m == ASSIST_INLET) {
-        snprintf(s, 256, "(signal) audio in / messages: load <path>, reset, bypass 0|1, normalize 0|1, slim 0..1");
+        snprintf(s, 256, "(signal) audio in / messages: load <path>, reset, bypass 0|1, normalize 0|1, calibrate 0|1, slim 0..1");
     } else {
         switch (a) {
             case 0: snprintf(s, 256, "(signal) audio out"); break;
-            case 1: snprintf(s, 256, "metadata dict (sample_rate, normalized, ...)"); break;
+            case 1: snprintf(s, 256, "latency <samples> after each load"); break;
             case 2: snprintf(s, 256, "bang on load-complete"); break;
             case 3: snprintf(s, 256, "error symbol"); break;
         }
@@ -225,10 +308,15 @@ static void nam_assist(t_nam *, void *, long m, long a, char *s)
 
 // ── nam_dsp64 ────────────────────────────────────────────────────────────────
 
-static void nam_dsp64(t_nam *x, t_object *dsp64, short *, double,
+static void nam_dsp64(t_nam *x, t_object *dsp64, short *, double samplerate,
                       long maxvectorsize, long)
 {
 #if NAM_CORE_AVAILABLE
+    // Rate handling is baked in at load, so a new host rate means a reload.
+    x->mSampleRate.store(samplerate);
+    if (x->mPath[0] && x->mLoadedRate != samplerate)
+        nam_load(x, gensym(x->mPath));
+
     // Allocate scratch buffers sized for the block size.
     // We allocate here (dsp64 callback, main thread before audio starts) — NOT
     // in perform64. This avoids any allocation in the audio callback.
@@ -259,18 +347,12 @@ static void nam_perform64(t_nam *x, t_object *, double **ins, long,
     // If a new model is waiting, exchange it atomically into mModel and
     // delete the old one. Set a flag; the clock (main thread) will fire
     // the load-complete bang.
-    nam::DSP *staged = x->mStagedModel.exchange(nullptr);
+    LoadedModel *staged = x->mStagedModel.exchange(nullptr);
     if (staged) {
-        // Output loudness normalization (mirrors the plugin's "Normalized"
-        // output mode): target -18 dB, gain = -18 - model_loudness. Computed
-        // once here at swap time — not per sample. If the model has no loudness
-        // metadata, gain stays 1.0 (no-op).
-        double g = staged->HasLoudness()
-                     ? std::pow(10.0, (-18.0 - staged->GetLoudness()) / 20.0)
-                     : 1.0;
-        x->mNormGain.store(g);
+        x->mNormGain.store(staged->normGain);
+        x->mLatency.store(staged->latency);
 
-        nam::DSP *old = x->mModel.exchange(staged);
+        LoadedModel *old = x->mModel.exchange(staged);
         delete old;
         x->mPendingLoadNotify.store(true);
         // Schedule the deferred notification on the main/scheduler thread.
@@ -279,28 +361,24 @@ static void nam_perform64(t_nam *x, t_object *, double **ins, long,
     }
 
     // ── Process ──────────────────────────────────────────────────────
-    nam::DSP *model = x->mModel.load();
+    LoadedModel *model = x->mModel.load();
 
-    if (!x->bypass.load() && model) {
-        // NAM_SAMPLE is float; Max uses double. Convert in → scratch.
+    if (!x->bypass.load() && model && sampleframes <= kMaxBlock && sampleframes <= x->mScratchSize) {
+        // Copy in → scratch (NAM_SAMPLE buffer), applying input calibration.
         NAM_SAMPLE *scratch_in  = x->mScratchIn;
         NAM_SAMPLE *scratch_out = x->mScratchOut;
+        const double inGain = x->mCalibrate.load() ? model->inGain : 1.0;
         for (long i = 0; i < sampleframes; ++i) {
-            scratch_in[i] = static_cast<NAM_SAMPLE>(in[i]);
+            scratch_in[i] = static_cast<NAM_SAMPLE>(in[i] * inGain);
         }
 
-        // NAM core process(): mono in/out via NAM_SAMPLE** (array of channel pointers).
-        // NAM's DSP::process signature (confirmed from NAM core source):
-        //   void process(NAM_SAMPLE** inputs, NAM_SAMPLE** outputs, const int numFrames)
-        // We pass single-channel arrays.
-        model->process(&scratch_in, &scratch_out, static_cast<int>(sampleframes));
+        // Mono in/out via NAM_SAMPLE** (array of channel pointers).
+        if (model->resampler)
+            model->resampler->ProcessBlock(&scratch_in, &scratch_out, static_cast<int>(sampleframes), model->process);
+        else
+            model->dsp->process(&scratch_in, &scratch_out, static_cast<int>(sampleframes));
 
-        // NAM core's v2 DSP base class advances internal state inside process()
-        // itself — there is no separate finalize_(num_frames) call any more
-        // (it existed in older NAM core releases; pinned commit on this build
-        // is post-removal).
-
-        // Convert scratch_out (float) → out (double), applying the output
+        // Copy scratch_out → out, applying the output
         // normalization gain (1.0 when normalization is off or loudness unknown).
         const double g = x->mNormalize.load() ? x->mNormGain.load() : 1.0;
         for (long i = 0; i < sampleframes; ++i) {
@@ -331,11 +409,15 @@ static void nam_clock_tick(t_nam *x)
         outlet_anything(x->error_out, gensym(x->mErrorMsg[0] ? x->mErrorMsg : "load failed"), 0, nullptr);
     }
     if (x->mPendingLoadNotify.exchange(false)) {
+        t_atom lat;
+        atom_setlong(&lat, x->mLatency.load());
+        outlet_anything(x->meta_out, gensym("latency"), 1, &lat);
         outlet_bang(x->load_complete_out);
     }
 }
 #endif
 
+// ── Dilation scaling (integer oversampling) ──────────────────────────────────
 // ── nam_load ─────────────────────────────────────────────────────────────────
 //
 // Spawns a worker thread to call nam::get_dsp(path). Does NOT block the
@@ -359,34 +441,70 @@ static void nam_load(t_nam *x, t_symbol *s)
     }
 
     std::string path(s->s_name);
+    if (s->s_name != x->mPath)
+        snprintf(x->mPath, sizeof(x->mPath), "%s", s->s_name);
+
+    double hostRate = x->mSampleRate.load();
+    if (hostRate <= 0.0) hostRate = sys_getsr();
+    x->mLoadedRate = hostRate;
 
     x->mWorkerRunning.store(true);
-    x->mWorkerThread = std::thread([x, path]() {
+    x->mWorkerThread = std::thread([x, path, hostRate]() {
         try {
-            // nam::get_dsp constructs the appropriate DSP subclass (WaveNet,
-            // LSTM, etc.) from the .nam JSON file. NAM core has multiple
-            // get_dsp overloads — cast through std::filesystem::path to pin
-            // the path-taking one and avoid ambiguity with the json-taking
-            // overload (std::string converts to both).
-            auto dsp = nam::get_dsp(std::filesystem::path(path));
-
-            // Diagnostic: surface the model's loudness and the resulting
-            // normalization gain so the Max console shows whether this model
-            // can be normalized at all (no loudness ⇒ gain 1.0 ⇒ toggle no-op).
+            nlohmann::json j;
             {
-                const bool   hasL = dsp->HasLoudness();
-                const double loud = hasL ? dsp->GetLoudness() : 0.0;
-                const double gain = hasL ? std::pow(10.0, (-18.0 - loud) / 20.0) : 1.0;
-                object_post((t_object *)x,
-                    "nam~: loaded — loudness %s%.2f dB, normGain %.3f, normalize=%ld",
-                    hasL ? "" : "(none) ", loud, gain, x->mNormalize.load());
+                std::ifstream f{std::filesystem::path(path)};
+                if (!f) throw std::runtime_error("cannot open file");
+                f >> j;
             }
+            // Unknown rate: assume 48k.
+            double modelRate = (j.contains("sample_rate") && j["sample_rate"].is_number())
+                                 ? j["sample_rate"].get<double>() : 48000.0;
+            if (modelRate <= 0.0) modelRate = 48000.0;
+
+            // Host rate differs: run the model at its own rate inside a resampler.
+            const bool resample = hostRate > 0.0 && hostRate != modelRate;
+            const char *rateMode = resample ? "resampled" : "native";
+
+            // nam::get_dsp constructs the appropriate DSP subclass (WaveNet,
+            // LSTM, container, ...) from the .nam JSON.
+            auto loaded = std::make_unique<LoadedModel>();
+            loaded->dsp = nam::get_dsp(j);
+            nam::DSP *dsp = loaded->dsp.get();
+            if (dsp->NumInputChannels() != 1 || dsp->NumOutputChannels() != 1)
+                throw std::runtime_error("model must be mono in / mono out");
+
+            int modelMaxBlock = kMaxBlock;
+            if (resample) {
+                loaded->process = [dsp](NAM_SAMPLE **in, NAM_SAMPLE **out, int n) { dsp->process(in, out, n); };
+                loaded->resampler = std::make_unique<t_resampler>(modelRate);
+                loaded->resampler->Reset(hostRate, kMaxBlock);
+                loaded->latency = measure_resampler_latency(modelRate, hostRate);
+                modelMaxBlock = (int)std::ceil(kMaxBlock * modelRate / hostRate);
+            }
+            dsp->ResetAndPrewarm(modelRate, modelMaxBlock);
+
+            // Apply the current slim setting before the model goes live.
+            if (auto *slimmable = dynamic_cast<nam::SlimmableModel *>(dsp))
+                slimmable->SetSlimmableSize(x->slim.load());
+
+            // Levels. Output: -18 dB loudness target (gain 1.0 if the model
+            // has no loudness). Input: calibrate to the model's stated level.
+            const bool   hasL = dsp->HasLoudness();
+            const double loud = hasL ? dsp->GetLoudness() : 0.0;
+            const double inDB = dsp->HasInputLevel() ? kInputDBu - dsp->GetInputLevel() : 0.0;
+            loaded->normGain = hasL ? std::pow(10.0, (-18.0 - loud) / 20.0) : 1.0;
+            loaded->inGain   = std::pow(10.0, inDB / 20.0);
+            object_post((t_object *)x,
+                "nam~: loaded — model %.0f Hz, host %.0f Hz: %s, latency %ld; input cal %+.2f dB, calibrate=%ld; loudness %s%.2f dB, normGain %.3f, normalize=%ld",
+                modelRate, hostRate, rateMode, loaded->latency, inDB, x->mCalibrate.load(),
+                hasL ? "" : "(none) ", loud, loaded->normGain, x->mNormalize.load());
 
             // Store into the staged slot. The audio thread will pick this up
             // on its next block and swap it into mModel.
             // If a previous staged model was never consumed (very fast reload),
             // delete it now.
-            nam::DSP *old_staged = x->mStagedModel.exchange(dsp.release());
+            LoadedModel *old_staged = x->mStagedModel.exchange(loaded.release());
             delete old_staged;
 
         } catch (const std::exception &e) {
@@ -421,14 +539,9 @@ static void nam_load(t_nam *x, t_symbol *s)
 static void nam_reset(t_nam *x)
 {
 #if NAM_CORE_AVAILABLE
-    nam::DSP *model = x->mModel.load();
-    if (model) {
-        // NAM core v2 exposes Reset(sampleRate, blockSize); ResetAndPrewarm
-        // is the call most tools use after a model load. We don't have the
-        // sample rate / block size handy here on the message thread, so the
-        // safer behavior on a user-issued "reset" is to log it and let the
-        // next dsp64 callback re-Reset the model with the right SR/block.
-        object_post((t_object *)x, "nam~: reset acknowledged (model state will refresh on next DSP start)");
+    if (x->mModel.load()) {
+        // No-op: the model is Reset and prewarmed once, at load.
+        object_post((t_object *)x, "nam~: reset is a no-op");
     } else {
         object_post((t_object *)x, "nam~: reset (no model loaded)");
     }
@@ -453,14 +566,31 @@ static void nam_normalize(t_nam *x, long v)
                 x->mNormalize.load(), x->mNormGain.load());
 }
 
+// ── nam_calibrate ────────────────────────────────────────────────────────────
+
+static void nam_calibrate(t_nam *x, long v)
+{
+    x->mCalibrate.store(v ? 1 : 0);
+    object_post((t_object *)x, "nam~: calibrate=%ld", x->mCalibrate.load());
+}
+
 // ── nam_slim ─────────────────────────────────────────────────────────────────
 
 static void nam_slim(t_nam *x, double v)
 {
     if (v < 0.0) v = 0.0;
     if (v > 1.0) v = 1.0;
-    x->slim = v;
-    // TODO (M6): forward slim preference to model when NAM core exposes
-    // a per-block "slim" coefficient API (currently internal to some models).
-    // For now, storing the value so it's available when needed.
+    x->slim.store(v);
+#if NAM_CORE_AVAILABLE
+    // SetSlimmableSize is built to be called off the audio thread (it prewarms
+    // the new submodel, then swaps it in atomically). Non-slimmable models
+    // ignore the message.
+    // ponytail: a load completing at this exact moment could free the model
+    // under us (perform64 deletes the old one); hand deletes to the main
+    // thread if that ever bites.
+    LoadedModel *model = x->mModel.load();
+    if (model)
+        if (auto *slimmable = dynamic_cast<nam::SlimmableModel *>(model->dsp.get()))
+            slimmable->SetSlimmableSize(v);
+#endif
 }

@@ -7,11 +7,11 @@ Three sections: NAM Amp Head (320) | Gate + Tone Stack (320) | 2px gap | IR Cabi
 Signal chain:
   plugin~ L+R → +~ → *~0.5
     → in_gain ─┬─► bypass_dry_delay (whole-device bypass dry tap)
-               ├─► namgate_trigger~ (gate envelope sidechain)
+               ├─► nam_dry_delay ─► namgate_trigger~ (gate envelope sidechain)
                └─► nam~
                      └─► namgate_gain~ → gate_sel (gate on/off hard bypass)
                            gate_sel ──► nam_blend_sum~ inlet 1 (wet)
-                in_gain ──────────────► nam_blend_sum~ inlet 0 (dry)
+                nam_dry_delay ────────► nam_blend_sum~ inlet 0 (dry)
                 nam_blend_dial ────────► nam_blend_sum~ inlet 2 (position)
                 nam_blend_sum~ ─┬──► namtone~ → tone_sel inlet 2 (tone wet)
                                   └──► tone_sel inlet 1 (tone bypass dry)
@@ -22,12 +22,11 @@ Signal chain:
                 ir_blend_dry_delay ──► ir_sel inlet 1 (IR-off bypass)
                 ir_blend_dial ────────► ir_blend_sum~ inlet 2 (position)
                 ir_blend_sum~ ─────► ir_sel inlet 2 (IR-on blended)
-                ir_sel → out_gain → bypass_sel → plugout~ L+R
+                ir_sel → dc_block (5 Hz high-pass) → bypass_sel → plugout~ L+R
 
-PDC: irconv~ outlet 1 "latency N" → lat_trig (t i i i):
-  outlet 0 → ir_blend_dry_delay right inlet
-  outlet 1 → msg_latency → defer → live.thisdevice
-  outlet 2 → bypass_dry_delay right inlet
+PDC: irconv~ outlet 1 "latency N" → ir_blend_dry_delay, and → lat_sum
+     nam~ outlet 1 "latency N"    → nam_dry_delay (gate sidechain + NAM dry tap), and → lat_sum
+  lat_sum (total) → msg_latency → defer → live.thisdevice, and → bypass_dry_delay
 
 State: nam_state.js (Node-for-Max) + nam_loader.js (Max-JS, 7 outlets).
 """
@@ -513,9 +512,21 @@ def build():
     lines.append(line("in_gain", 0, "nam_ext", 0))
     lines.append(line("jsloader", 4, "nam_ext", 0))  # load messages
 
-    boxes.append(newobj("print_nam_meta", "print nam_meta", 200, 160,
-                        numinlets=1, numoutlets=0, outlettype=[], w=140))
-    lines.append(line("nam_ext", 1, "print_nam_meta", 0))
+    # nam~ outlet 1: "latency N" after each load — non-zero only when the model
+    # is being resampled (host rate not natively handled). nam_dry_delay holds
+    # the dry input back by N so the gate sidechain and the NAM dry/wet tap stay
+    # aligned with the model's output; N is also added to the PDC total below.
+    boxes.append(newobj("route_nam_latency", "route latency", 200, 160,
+                        numinlets=1, numoutlets=2, outlettype=["", ""], w=100))
+    boxes.append(newobj("nam_lat_trig", "t i i", 200, 186,
+                        numinlets=1, numoutlets=2, outlettype=["int", "int"], w=50))
+    boxes.append(newobj("nam_dry_delay", "delay~ 96000 0", 130, 190,
+                        numinlets=2, numoutlets=1, outlettype=["signal"], w=140))
+    lines.append(line("nam_ext", 1, "route_nam_latency", 0))
+    lines.append(line("route_nam_latency", 0, "nam_lat_trig", 0))
+    lines.append(line("nam_lat_trig", 1, "nam_dry_delay", 1))
+    lines.append(line("nam_lat_trig", 0, "lat_sum", 0))           # → PDC total
+    lines.append(line("in_gain", 0, "nam_dry_delay", 0))
 
     # ── Status message [10, 88, 300, 18] ─────────────────────────────────────
     boxes.append(box(
@@ -763,7 +774,7 @@ def build():
     boxes.append(newobj("ng_trigger", "namgate_trigger~",
                         130, 220, numinlets=1, numoutlets=2,
                         outlettype=["signal", "signal"], w=130))
-    lines.append(line("in_gain", 0, "ng_trigger", 0))
+    lines.append(line("nam_dry_delay", 0, "ng_trigger", 0))
 
     boxes.append(newobj("ng_gain", "namgate_gain~",
                         30, 250, numinlets=2, numoutlets=1,
@@ -829,7 +840,7 @@ def build():
                         80, 354, numinlets=2, numoutlets=1, outlettype=["signal"], w=40))
     boxes.append(newobj("nam_blend_sum", "+~",
                         50, 380, numinlets=2, numoutlets=1, outlettype=["signal"], w=40))
-    lines.append(line("in_gain", 0, "nam_dry_mul", 0))           # dry signal
+    lines.append(line("nam_dry_delay", 0, "nam_dry_mul", 0))     # dry signal (model-latency matched)
     lines.append(line("gate_sel", 0, "nam_wet_mul", 0))          # wet signal
     lines.append(line("nam_blend_dial", 0, "nam_blend_div", 0))  # 0-100 → /100
     lines.append(line("nam_blend_div", 0, "nam_blend_inv", 0))   # blend → 1-blend
@@ -910,7 +921,7 @@ def build():
     boxes.append(newobj("ir_buf", "buffer~ ---ir_buf",
                         600, 80, numinlets=2, numoutlets=2,
                         outlettype=["float", "bang"], w=120))
-    lines.append(line("jsloader", 5, "ir_buf", 0))  # read <path> messages
+    lines.append(line("jsloader", 5, "ir_buf", 0))  # replace <path> messages
 
     # irdisplay~ pipeline: ir_buf bang → process → irdisplay~ → set ir_display → waveform~
     boxes.append(newobj("ir_display_buf", "buffer~ ---ir_display 1",
@@ -966,7 +977,7 @@ def build():
                         720, 290, numinlets=2, numoutlets=1, outlettype=["signal"], w=40))
     lines.append(line("ir_blend_dry_delay", 0, "ir_dry_mul", 0))  # dry signal
     # -18 dB normalization: NAM plugin bakes pow(10,-18*0.05)*48000/sr into IR weights;
-    # irconv~ uses raw buffer values. jsloader outlet 7 sends 0.12589 when IR is loaded,
+    # irconv~ applies the 48000/sr term, the -18 dB is applied here. jsloader outlet 7 sends 0.12589 when IR is loaded,
     # 0.0 when not — so normalization only applies when a file is actually loaded.
     boxes.append(newobj("ir_norm", "*~",
                         700, 270, numinlets=2, numoutlets=1, outlettype=["signal"], w=40))
@@ -1006,16 +1017,31 @@ def build():
     lines.append(line("ir_on_menu", 0, "ir_on_plus1", 0))
     lines.append(line("ir_on_plus1", 0, "ir_sel", 0))
 
-    # ir_sel → bypass_sel (out_gain is now in the NAM section, not at chain end)
-    lines.append(line("ir_sel", 0, "bypass_sel", 1))
+    # ir_sel → DC blocker → bypass_sel. The NAM plugin ends its chain with a
+    # 5 Hz first-order high-pass because models can output a DC offset;
+    # same thing here as signal minus its 5 Hz one-pole lowpass.
+    boxes.append(newobj("dc_lp", "onepole~ 5.",
+                        600, 300, numinlets=2, numoutlets=1, outlettype=["signal"], w=80))
+    boxes.append(newobj("dc_block", "-~",
+                        600, 326, numinlets=2, numoutlets=1, outlettype=["signal"], w=40))
+    lines.append(line("ir_sel", 0, "dc_lp", 0))
+    lines.append(line("ir_sel", 0, "dc_block", 0))
+    lines.append(line("dc_lp", 0, "dc_block", 1))
+    lines.append(line("dc_block", 0, "bypass_sel", 1))
 
     # ── PDC (latency reporting) ───────────────────────────────────────────────
     boxes.append(newobj("route_latency", "route latency",
                         900, 200, numinlets=1, numoutlets=2, outlettype=["", ""], w=100))
     boxes.append(newobj("unpack_lat", "unpack i",
                         900, 226, numinlets=1, numoutlets=1, outlettype=["int"], w=70))
-    boxes.append(newobj("lat_trig", "t i i i",
-                        600, 300, numinlets=1, numoutlets=3, outlettype=["int", "int", "int"], w=70))
+    # Total latency = irconv~'s + nam~'s. Either can change on its own, so the
+    # IR side stores into lat_sum's right inlet and bangs the left.
+    boxes.append(newobj("lat_trig", "t b i i",
+                        600, 300, numinlets=1, numoutlets=3, outlettype=["bang", "int", "int"], w=70))
+    boxes.append(newobj("lat_sum", "+ 0",
+                        600, 326, numinlets=2, numoutlets=1, outlettype=["int"], w=40))
+    boxes.append(newobj("lat_total_trig", "t i i",
+                        600, 352, numinlets=1, numoutlets=2, outlettype=["int", "int"], w=50))
     boxes.append(msgbox("msg_latency", "latency $1", 700, 300, w=140))
     boxes.append(newobj("lat_defer", "defer",
                         700, 326, numinlets=1, numoutlets=1, outlettype=[""], w=60))
@@ -1023,15 +1049,18 @@ def build():
     lines.append(line("mconv", 1, "route_latency", 0))
     lines.append(line("route_latency", 0, "unpack_lat", 0))
     lines.append(line("unpack_lat", 0, "lat_trig", 0))
-    lines.append(line("lat_trig", 0, "ir_blend_dry_delay", 1))  # set dry tap delay
-    lines.append(line("lat_trig", 1, "msg_latency", 0))
+    lines.append(line("lat_trig", 2, "ir_blend_dry_delay", 1))  # IR dry tap: IR latency only
+    lines.append(line("lat_trig", 1, "lat_sum", 1))
+    lines.append(line("lat_trig", 0, "lat_sum", 0))
+    lines.append(line("lat_sum", 0, "lat_total_trig", 0))
+    lines.append(line("lat_total_trig", 1, "msg_latency", 0))   # report total to Live
     lines.append(line("msg_latency", 0, "lat_defer", 0))
     lines.append(line("lat_defer", 0, "thisdev", 0))
-    lines.append(line("lat_trig", 2, "bypass_dry_delay", 1))    # set bypass delay
+    lines.append(line("lat_total_trig", 0, "bypass_dry_delay", 1))  # bypass tap: total
 
     # ── IR duration display ───────────────────────────────────────────────────
-    # jsloader outlet 5 sends "read <path>" → strip "read" → "open <path>" → sfinfo~
-    boxes.append(newobj("route_read_sfinfo", "route read",
+    # jsloader outlet 5 sends "replace <path>" → strip "replace" → "open <path>" → sfinfo~
+    boxes.append(newobj("route_read_sfinfo", "route replace",
                         960, 80, numinlets=1, numoutlets=2, outlettype=["", ""], w=80))
     boxes.append(newobj("pre_open_sfinfo", "prepend open",
                         960, 110, numinlets=1, numoutlets=1, outlettype=[""], w=100))

@@ -213,6 +213,7 @@ if(NAM_CORE_AVAILABLE)
         "${MAX_INCLUDES}"
         "${MSP_INCLUDES}"
         "${NAM_CORE_DIR}"         # makes <NAM/dsp.h> resolvable
+        "${NAM_CORE_DIR}/Dependencies/AudioDSPTools"  # <dsp/ResamplingContainer/...> (header-only)
     )
     if(EIGEN_AVAILABLE)
         target_include_directories(nam_tilde PRIVATE "${EIGEN_DIR}")
@@ -300,6 +301,7 @@ if(HISSTOOLS_AVAILABLE)
         "${MAX_INCLUDES}"
         "${MSP_INCLUDES}"
         "${HISSTOOLS_DIR}"          # makes HIRT_Multichannel_Convolution/<...>.h resolvable
+        "${NAM_CORE_DIR}/Dependencies/AudioDSPTools"  # <dsp/Resample.h> (header-only)
     )
     target_compile_definitions(irconv_tilde PRIVATE
         HISSTOOLS_AVAILABLE=1

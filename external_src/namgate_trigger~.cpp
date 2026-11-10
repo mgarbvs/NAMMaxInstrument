@@ -122,7 +122,7 @@ static void *ng_new(t_symbol *, long, t_atom *)
     outlet_new(x, "signal");   // outlet 0 — dry passthrough (left)
 
     x->threshold.store(-80.0);
-    x->ratio.store(8.0);
+    x->ratio.store(0.1);
     x->attack.store(0.005);
     x->release.store(0.05);
     x->holdtime.store(0.01);
@@ -214,13 +214,14 @@ static void ng_perform64(t_namgate_trigger *x, t_object *, double **ins, long,
         if (env) {
             // GainReductionDB[channel][sample] — values are ≤ 0 dB (0 = no
             // reduction, more negative = more attenuation). Convert to a
-            // linear gain factor that the downstream namgate_gain~ multiplier
-            // can apply directly: factor = 10^(db/20).
+            // linear gain factor for namgate_gain~ exactly as the plugin's
+            // dsp::noise_gate::Gain does: factor = 10^(db/10). (Yes, /10 on an
+            // amplitude — that is what NAM ships, and the ratio is tuned to it.)
             auto reduction = x->trigger->GetGainReductionDB();
             if (!reduction.empty() && (long)reduction[0].size() >= sampleframes) {
                 const auto &chan0 = reduction[0];
                 for (long i = 0; i < sampleframes; ++i) {
-                    env[i] = std::pow(10.0, chan0[i] / 20.0);
+                    env[i] = std::pow(10.0, chan0[i] / 10.0);
                 }
             } else {
                 for (long i = 0; i < sampleframes; ++i) env[i] = 1.0;
@@ -258,10 +259,10 @@ static void ng_apply_params(t_namgate_trigger *x)
 {
     if (!x->trigger) return;
     // TriggerParams(time, threshold, ratio, openTime, holdTime, closeTime).
-    // `time` is the RMS-averaging window used by the level detector — not
-    // user-exposed in Max; 5 ms is a sensible default. The other five map
-    // directly to our user-facing parameters.
-    const double kLevelDetectorTime = 0.005;
+    // `time` is the level detector's averaging window — not user-exposed in
+    // Max; 10 ms is what the plugin uses. The other five map directly to our
+    // parameters (plugin: ratio 0.1, open 5 ms, hold 10 ms, close 50 ms).
+    const double kLevelDetectorTime = 0.01;
     dsp::noise_gate::TriggerParams params(
         kLevelDetectorTime,
         x->threshold.load(),

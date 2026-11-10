@@ -25,13 +25,19 @@
 //
 // Partition strategy:
 //   We construct MonoConvolve with kLatencyShort mode, which uses partition
-//   sizes {256, 1024, 4096, 16384}. This means the first partition is 256
-//   samples — that is the reported PDC latency. kLatencyShort is the right
-//   trade-off for a cabinet-IR use case: the 256-sample first partition keeps
-//   latency to ~5 ms at 48 kHz, while the larger partitions keep CPU cost
-//   proportional for long IRs (> 4096 taps). kLatencyZero (time-domain first
-//   pass) is more CPU-intensive and unnecessary here. kLatencyMedium (1024
-//   first partition) adds ~21 ms latency — too much for a guitar amp chain.
+//   sizes {256, 1024, 4096, 16384}. A HISSTools partition of FFT size N
+//   delays by N/2, so the first partition gives 128 samples of latency
+//   (measured: 128) — that is the reported PDC latency, ~2.7 ms at 48 kHz.
+//   The larger partitions keep CPU cost proportional for long IRs.
+//   kLatencyZero (time-domain first pass) is more CPU-intensive and
+//   unnecessary here. kLatencyMedium (1024 first partition) adds ~11 ms —
+//   too much for a guitar amp chain.
+//
+// Sample rate:
+//   buffer~ does not resample on read, so "set" resamples the IR from the
+//   buffer's rate to the host rate (cubic, same as the NAM plugin) and applies
+//   the plugin's 48000/sr gain term. dsp64 re-runs the last "set" when the
+//   host rate changes (live.thisdevice does not report rate changes).
 //
 // Outlets (declared innermost/rightmost first per Max convention):
 //   3 — error symbol (rightmost)
@@ -72,6 +78,7 @@ extern "C" {
 
 #if HISSTOOLS_AVAILABLE
 #  include "HIRT_Multichannel_Convolution/MonoConvolve.h"
+#  include <dsp/Resample.h>   // AudioDSPTools (header-only cubic resampler)
 #  include <vector>
 #endif
 
@@ -82,8 +89,8 @@ extern "C" {
 // may be shorter. Keep generous to avoid re-allocation on IR change.
 static constexpr uintptr_t kMaxIRLength = 384000;
 
-// Reported PDC latency when using kLatencyShort (first partition = 256 samples).
-static constexpr long kReportedLatency = 256;
+// Reported PDC latency when using kLatencyShort (first partition 256 → 128 samples).
+static constexpr long kReportedLatency = 128;
 
 // ── Object struct ─────────────────────────────────────────────────────────────
 
@@ -97,6 +104,7 @@ typedef struct _irconv {
 
     // Parameters
     std::atomic<long> bypass;
+    std::atomic<double> mSampleRate;  // host rate from dsp64 (0 until DSP first starts)
 
     // Clock for deferred main-thread outlet calls
     void       *mLoadClock;
@@ -110,6 +118,10 @@ typedef struct _irconv {
     // Convolver state — atomic staged-swap (same pattern as nam~.cpp mStagedModel)
     std::atomic<HISSTools::MonoConvolve *> mLiveConv;    // audio thread owns it
     std::atomic<HISSTools::MonoConvolve *> mStagedConv;  // ready to swap in
+
+    // Last "set" buffer and the host rate it was prepared for, to re-prepare it when dsp64 sees a new rate
+    char       mBuf[256];
+    double     mSetRate;
 
     // Scratch buffers sized to maxvectorsize (allocated in dsp64, NOT perform64)
     float     *mScratchIn;   // double → float conversion
@@ -172,6 +184,7 @@ static void *irconv_new(t_symbol *, long, t_atom *)
     outlet_new(x, "signal");                                  // outlet 0
 
     x->bypass.store(0);
+    x->mSampleRate.store(0.0);
     x->mPendingLoadNotify.store(false);
     x->mPendingErrorNotify.store(false);
     x->mErrorMsg[0] = '\0';
@@ -236,9 +249,14 @@ static void irconv_assist(t_irconv *, void *, long m, long a, char *s)
 // ── irconv_dsp64 ──────────────────────────────────────────────────────────────
 
 static void irconv_dsp64(t_irconv *x, t_object *dsp64, short *,
-                         double, long maxvectorsize, long)
+                         double samplerate, long maxvectorsize, long)
 {
+    x->mSampleRate.store(samplerate);
 #if HISSTOOLS_AVAILABLE
+    // The IR is resampled for one host rate, so a new rate means re-running "set" (buffer~ keeps the original).
+    if (x->mBuf[0] && x->mSetRate != samplerate)
+        irconv_set(x, gensym(x->mBuf));
+
     // Allocate scratch buffers sized for maxvectorsize.
     // This is the dsp64 callback (main thread, before audio starts) — safe to
     // allocate here. Never allocate in perform64.
@@ -322,7 +340,7 @@ static void irconv_clock_tick(t_irconv *x)
     }
     if (x->mPendingLoadNotify.exchange(false)) {
         // Report latency first (before bang) so the patch can route it before
-        // acting on the load-complete signal. kLatencyShort first partition = 256.
+        // acting on the load-complete signal.
         t_atom latency_val;
         atom_setlong(&latency_val, kReportedLatency);
         outlet_anything(x->meta_out, gensym("latency"), 1, &latency_val);
@@ -336,7 +354,7 @@ static void irconv_clock_tick(t_irconv *x)
 // Message: set <buffer_name>
 //
 // Reads the named buffer~, copies its first channel into a float vector,
-// constructs a new HISSTools::MonoConvolve configured with that IR, and
+// resamples it to the host rate if needed, constructs a new HISSTools::MonoConvolve configured with that IR, and
 // stages it for the audio thread to swap in on its next block.
 //
 // Runs on the main/scheduler thread — safe to call buffer_locksamples and
@@ -388,6 +406,7 @@ static void irconv_set(t_irconv *x, t_symbol *s)
 
     long frameCount  = buffer_getframecount(buf);
     long chanCount   = buffer_getchannelcount(buf);
+    double irRate    = buffer_getsamplerate(buf);
 
     if (frameCount <= 0 || chanCount <= 0) {
         buffer_unlocksamples(buf);
@@ -409,8 +428,28 @@ static void irconv_set(t_irconv *x, t_symbol *s)
     buffer_unlocksamples(buf);
     object_free(ref);
 
+    // Match the NAM plugin's ImpulseResponse::_SetWeights: cubic-resample the
+    // IR to the host rate (zero-padded one sample each side), and scale by
+    // 48000/sr so loudness doesn't depend on the session rate. (The fixed
+    // -18 dB part of the plugin's IR gain is applied in the patch.)
+    double hostRate = x->mSampleRate.load();
+    if (hostRate <= 0.0) hostRate = sys_getsr();
+    snprintf(x->mBuf, sizeof(x->mBuf), "%s", s->s_name);
+    x->mSetRate = hostRate;
+    if (hostRate > 0.0) {
+        if (irRate > 0.0 && irRate != hostRate) {
+            std::vector<float> padded(irData.size() + 2, 0.0f);
+            std::copy(irData.begin(), irData.end(), padded.begin() + 1);
+            std::vector<float> resampled;
+            dsp::ResampleCubic<float>(padded, irRate, hostRate, 0.0, resampled);
+            irData.swap(resampled);
+        }
+        const float srGain = static_cast<float>(48000.0 / hostRate);
+        for (float &v : irData) v *= srGain;
+    }
+
     // Clamp to our supported maximum (shouldn't normally be hit).
-    uintptr_t irLen = static_cast<uintptr_t>(frameCount);
+    uintptr_t irLen = static_cast<uintptr_t>(irData.size());
     if (irLen > kMaxIRLength) {
         object_warn((t_object *)x,
                     "irconv~: IR length %lu exceeds max %lu; truncating",
@@ -418,7 +457,7 @@ static void irconv_set(t_irconv *x, t_symbol *s)
         irLen = kMaxIRLength;
     }
 
-    // Build a new convolver with kLatencyShort (first partition = 256 samples).
+    // Build a new convolver with kLatencyShort (128 samples of latency).
     // This is constructed on the main thread; the audio thread swaps it in atomically.
     HISSTools::MonoConvolve *newConv = nullptr;
     try {
@@ -451,8 +490,8 @@ static void irconv_set(t_irconv *x, t_symbol *s)
     delete old_staged;
 
     object_post((t_object *)x,
-                "irconv~: staged new convolver for buffer '%s' (%ld frames)",
-                s->s_name, (long)irLen);
+                "irconv~: staged new convolver for buffer '%s' (%ld frames, %.0f Hz -> %.0f Hz)",
+                s->s_name, (long)irLen, irRate, hostRate);
 
 #else
     object_post((t_object *)x,

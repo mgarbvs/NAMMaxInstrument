@@ -14,9 +14,8 @@
 // Outlets:
 //   0 — (signal) audio out
 //   1 — params list (bass, mid, treble) emitted on each parameter change;
-//       eq_curve.jsui reads this to redraw the response. Computing exact
-//       coefficients here would require reaching into NAM core internals;
-//       the jsui approximates the Fender Bassman transfer function locally.
+//       eq_curve.jsui reads this and redraws the response from the same three
+//       biquads (150 Hz low shelf, 425 Hz peak, 1.8 kHz high shelf).
 
 extern "C" {
 #include "ext.h"
@@ -29,7 +28,7 @@ extern "C" {
 
 // ── NAM core conditional include ─────────────────────────────────────────────
 
-// The Bassman tone stack (dsp::tone_stack::BasicNamToneStack) lives in the
+// The tone stack (dsp::tone_stack::BasicNamToneStack, a 3-band biquad EQ) lives in the
 // NeuralAmpModelerPlugin source tree, not NAM core. CMake vendors the plugin
 // under thirdparty/NeuralAmpModelerPlugin/ and compiles ToneStack.cpp +
 // RecursiveLinearFilter.cpp + AudioDSPTools/dsp.cpp into this external when
