@@ -211,6 +211,7 @@ function _setupAllPushObs() {
 // _sendBanksEdit() is called on every category change to update the active slot.
 
 function _sendBanksEdit(bankId, slotIdx, paramName) {
+    _dbg("banks edit", bankId, slotIdx, paramName);
     if (!_patcher) _patcher = this.patcher;
     var b = _patcher && _patcher.getnamed("live_banks");
     if (!b) return;
@@ -246,6 +247,9 @@ function init_banks() {
 // Helper: set the value of a hidden live.menu by varname via patcher.getnamed.
 // Used to mirror model/file index to the per-category shadow menu without needing
 // a receive/prepend-set chain in the patch.
+// Opt-in trace (touch ~/Documents/NAM/debug.on, reload): nam_state.js writes debug.log.
+function _dbg() { _sendState("dbg", arrayfromargs(arguments).join(" ")); }
+
 function _pushInfo() {
     var m = nam_models[selected_nam_model], f = ir_files[selected_ir_file];
     var nc = nam_categories[selected_nam_cat], ic = ir_categories[selected_ir_cat];
@@ -558,6 +562,7 @@ function set_nam_root() {
 }
 
 function select_nam_category(idx) {
+    _dbg("nam category", idx, "| now cat", selected_nam_cat, "sel", selected_nam_model);
     idx = parseInt(idx, 10);
     if (isNaN(idx) || idx < 0 || idx >= nam_categories.length) return;
     _setPushMenuValue("nam_cat_idx", idx);
@@ -566,6 +571,7 @@ function select_nam_category(idx) {
 }
 
 function select_nam_model(idx) {
+    _dbg("nam model", idx, "| now cat", selected_nam_cat, "sel", selected_nam_model);
     idx = parseInt(idx, 10);
     if (isNaN(idx) || idx < 0 || idx >= nam_models.length) return;
     selected_nam_model = idx;
@@ -585,6 +591,7 @@ function select_nam_model(idx) {
 // selection path. _setPushMenuValue pushes the clamped value back so Push display
 // reflects the clamp (otherwise it stays at the over-range value).
 function select_nam_cat_by_push(idx) {
+    _dbg("nam cat by push", idx, "| now cat", selected_nam_cat, "sel", selected_nam_model);
     idx = parseInt(idx, 10);
     if (isNaN(idx) || nam_categories.length === 0) return;
     if (idx >= nam_categories.length) idx = nam_categories.length - 1;
@@ -594,6 +601,7 @@ function select_nam_cat_by_push(idx) {
 }
 
 function select_nam_model_by_push(idx) {
+    _dbg("nam model by push", idx, "| now cat", selected_nam_cat, "sel", selected_nam_model);
     idx = parseInt(idx, 10);
     if (isNaN(idx) || nam_models.length === 0) return;
     if (idx >= nam_models.length) idx = nam_models.length - 1;
@@ -643,6 +651,7 @@ function set_ir_root() {
 }
 
 function select_ir_category(idx) {
+    _dbg("ir category", idx, "| now cat", selected_ir_cat, "sel", selected_ir_file);
     idx = parseInt(idx, 10);
     if (isNaN(idx) || idx < 0 || idx >= ir_categories.length) return;
     _setPushMenuValue("ir_cat_idx", idx);
@@ -651,6 +660,7 @@ function select_ir_category(idx) {
 }
 
 function select_ir(idx) {
+    _dbg("ir file", idx, "| now cat", selected_ir_cat, "sel", selected_ir_file);
     idx = parseInt(idx, 10);
     if (isNaN(idx) || idx < 0 || idx >= ir_files.length) return;
     selected_ir_file = idx;
@@ -666,6 +676,7 @@ function select_ir(idx) {
 }
 
 function select_ir_cat_by_push(idx) {
+    _dbg("ir cat by push", idx, "| now cat", selected_ir_cat, "sel", selected_ir_file);
     idx = parseInt(idx, 10);
     if (isNaN(idx) || ir_categories.length === 0) return;
     if (idx >= ir_categories.length) idx = ir_categories.length - 1;
@@ -675,6 +686,7 @@ function select_ir_cat_by_push(idx) {
 }
 
 function select_ir_file_by_push(idx) {
+    _dbg("ir file by push", idx, "| now cat", selected_ir_cat, "sel", selected_ir_file);
     idx = parseInt(idx, 10);
     if (isNaN(idx) || ir_files.length === 0) return;
     if (idx >= ir_files.length) idx = ir_files.length - 1;
@@ -800,6 +812,7 @@ function sr_changed() {
 
 // Called by nam_state.js on device load with a JSON string of saved state.
 function rehydrate() {
+    _dbg("rehydrate");
     _startup_phase = false;
     var raw = arrayfromargs(arguments).join(" ");
     if (!raw || !/\S/.test(raw)) return;

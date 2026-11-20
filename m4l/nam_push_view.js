@@ -152,6 +152,7 @@ function onSurfaces(args) {
 }
 
 function setPush(id) {
+    dbg("push surface id " + id);
     push = null;
     setActive(false);
     outlet(1, "id", id);
@@ -170,6 +171,7 @@ function onViewDevice(args) {
 function setActive(on) {
     if (on === active) return;
     active = on;
+    dbg("viewed " + on);
     sentBank = -1;
     if (!on) { if (tick) tick.cancel(); return; }
     if (!tick) { tick = new Task(draw); tick.interval = 33; }  // ~30 fps while viewed
@@ -192,6 +194,7 @@ function view_state(kind, name) {
 function sync() {
     if (!needsSend(active, bank, sentBank)) return;
     sentBank = bank;
+    dbg("bank " + bank + ": sending encoder styles");
     var d = new Dict("nam_push_req");
     d.parse(JSON.stringify(stylesFor(bank)));   // one dict, all keys (only the latest request applies)
     outlet(3, "call", "request_view_state_change", "dictionary", d.name);
@@ -215,6 +218,9 @@ function irbuf(name) {
     irEnv = r.env; irLen = fmtMs(b.length() * r.frac);   // Buffer.length() is in ms
 }
 function lvl_out(a) { lvlOut = a; }
+
+// Opt-in trace (touch ~/Documents/NAM/debug.on, reload): nam_state.js writes debug.log.
+function dbg(s) { var b = P && P.getnamed("nodestate"); if (b) b.message("dbg", "push: " + s); }
 
 // Current value of a parameter object in this patcher, by varname.
 function val(name) {

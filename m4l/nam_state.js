@@ -12,6 +12,8 @@
 //   set_nam_relpath   <relpath>
 //   set_ir_relpath    <relpath>
 //   get_all                            -> outlet 0 rehydrate <json>
+//   dbg               <text...>        appends to ~/Documents/NAM/debug.log, only when
+//                                      ~/Documents/NAM/debug.on existed when the device loaded
 
 const maxApi = require("max-api");
 const fs     = require("fs");
@@ -89,6 +91,14 @@ maxApi.addHandler("set_nam_relpath", (...args) => {
 maxApi.addHandler("set_ir_relpath", (...args) => {
     state.ir_relpath = args.join(" ");
     save();
+});
+
+const DEBUG_ON = fs.existsSync(path.join(STATE_DIR, "debug.on"));
+maxApi.addHandler("dbg", (...args) => {
+    if (!DEBUG_ON) return;
+    try {
+        fs.appendFileSync(path.join(STATE_DIR, "debug.log"), new Date().toISOString() + " " + args.join(" ") + "\n");
+    } catch (e) { /* debugging aid only */ }
 });
 
 maxApi.addHandler("get_all", () => {

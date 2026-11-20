@@ -36,11 +36,11 @@ Break one of these and the screen looks "funky". They are not in Ableton's docs.
   `nam_loader.js _buildCategories` exactly (loose root files = first "root" category), or every
   category loads its neighbour. `tests/test_push_enums.py` guards this.
 - Live loads the `.amxd` once. After a rebuild, restart Live (rung 3) or reload the device (rung 4).
-- There is no Max console in the Live device for us. To trace, temporarily append to a file
-  from the js (and remove it before committing):
-  ```js
-  function _dbg(s) { var f = new File("/tmp/nam_dbg.log", "write"); if (f.isopen) { f.position = f.eof; f.writeline(Date.now() + " " + s); f.close(); } }
-  ```
+- There is no Max console in the Live device for us. Use the **device debug log**: `touch
+  ~/Documents/NAM/debug.on`, reload the device, and `~/Documents/NAM/debug.log` gets a line per
+  category/model/IR selection, bank edit, rehydrate, and Push view change (`_dbg` in nam_loader.js,
+  `dbg` in nam_push_view.js; nam_state.js writes the file). Add `_dbg(...)` calls where you need
+  more; they cost nothing while debug.on is absent. `rm ~/Documents/NAM/debug.on` when done.
 
 ## 1. Unit tests
 
@@ -61,6 +61,25 @@ P=/tmp/nam-push-preview/run-$(date +%s).maxpat; cp /tmp/nam-push-preview/preview
 open -g -a /Applications/Max.app $P; sleep 6
 python3 tools/push/sheet.py /tmp/nam-push-preview/all.png /tmp/nam-push-preview/{nam,tone}*.png
 ```
+
+## Rungs 3-4 via MCP (preferred)
+
+The `pushtest` MCP server (`~/Documents/MCP/pushtest-mcp`, registered for all projects) wraps
+rungs 3 and 4 and returns the Push screen as images:
+
+| Tool | Does |
+|---|---|
+| `push_start(set_path, goto)` | Virtual Push with that set; `goto` actions run once it's up (~70 s) |
+| `push(actions)` | Same actions as vp.py below; all `snap`s come back stacked in one image |
+| `push_restart()` | Quit without saving + start again: use after `./build_nam.sh --freeze` |
+| `push_stop(save=False)` | Quit Live ("Don't Save"), real Push gets its MIDI ports back |
+| `push_tap_start()` / `push_tap_frames()` | Record the real Push while a person plays / the distinct frames |
+| `push_device_log()` | Tail of the device debug log |
+| `push_screen()` | Current frame |
+
+For NAM: `push_start("/Users/michael/Documents/Ableton12/Pusharound Project/live13_namtest.als",
+["btn:22","wait:1","btn:110","wait:1","btn:102","wait:1","btn:20","wait:1.5"])`.
+The shell recipes below are the same thing by hand.
 
 ## 3. Virtual Push (scripted, no hardware)
 
