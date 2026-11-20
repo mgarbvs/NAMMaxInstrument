@@ -15,7 +15,7 @@
 // exposed as message handlers (Max convention).
 
 inlets = 1;
-outlets = 8;
+outlets = 9;
 autowatch = 1;
 
 var OUT_NAM_CAT  = 0;
@@ -26,6 +26,7 @@ var OUT_NAM_LOAD = 4;
 var OUT_IR_LOAD  = 5;
 var OUT_STATUS   = 6;
 var OUT_IR_NORM  = 7;  // 0.12589 when IR loaded, 0.0 when not
+var OUT_PUSH     = 8;  // "info <model> <ir>" for nam_push_view.js (Push screen)
 
 var nam_root = "";
 var ir_root = "";
@@ -245,6 +246,12 @@ function init_banks() {
 // Helper: set the value of a hidden live.menu by varname via patcher.getnamed.
 // Used to mirror model/file index to the per-category shadow menu without needing
 // a receive/prepend-set chain in the patch.
+function _pushInfo() {
+    var m = nam_models[selected_nam_model], f = ir_files[selected_ir_file];
+    var nc = nam_categories[selected_nam_cat], ic = ir_categories[selected_ir_cat];
+    outlet(OUT_PUSH, "info", m ? m.name : "-", f ? f.name : "-", nc ? nc.name : "", ic ? ic.name : "");
+}
+
 function _setPushMenuValue(varname, idx) {
     if (!_patcher) _patcher = this.patcher;
     var b = _patcher && _patcher.getnamed(varname);
@@ -562,6 +569,7 @@ function select_nam_model(idx) {
     var m = nam_models[idx];
     outlet(OUT_NAM_LOAD, "load", m.abspath);
     setStatus("Loading model: " + m.name);
+    _pushInfo();
     _sendState("set_nam_relpath", m.relpath);
     _updateLiveDrop("nam_live_drop", m.abspath);
     _coverNamDrop();
@@ -647,6 +655,7 @@ function select_ir(idx) {
     outlet(OUT_IR_LOAD, "replace", f.abspath);
     outlet(OUT_IR_NORM, 0.12589);
     setStatus("Loading IR: " + f.name);
+    _pushInfo();
     _sendState("set_ir_relpath", f.relpath);
     _updateLiveDrop("ir_live_drop", f.abspath);
     _coverIrDrop();
@@ -871,6 +880,7 @@ function rehydrate() {
             fillMenu(OUT_IR_CAT, ir_categories, 0);
         }
     }
+    _pushInfo();  // covers the skipLoad (live.drop) paths that don't go through select_*
 }
 
 function resolveRelpath(cats, relpath, ext) {

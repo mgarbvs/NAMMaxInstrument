@@ -476,8 +476,8 @@ def build():
     boxes.append(newobj("nodestate", "node.script nam_state.js @autostart 1",
                         300, 30, numinlets=1, numoutlets=2, outlettype=["", ""], w=280))
     boxes.append(newobj("jsloader", "js nam_loader.js",
-                        300, 60, numinlets=1, numoutlets=8,
-                        outlettype=["", "", "", "", "", "", "", ""], w=160))
+                        300, 60, numinlets=1, numoutlets=9,
+                        outlettype=["", "", "", "", "", "", "", "", ""], w=160))
     boxes.append(newobj("pre_rehydrate", "prepend rehydrate",
                         300, 6, numinlets=1, numoutlets=1, outlettype=[""], w=160))
     lines.append(line("nodestate", 0, "pre_rehydrate", 0))
@@ -1203,6 +1203,37 @@ def build():
         allowdrag=0, ignoreclick=1, labels=0, ruler=0, vticks=0,
         varname="ir_waveform",
     ))
+
+    # ── Push 3 display (nam_push_view.js) ─────────────────────────────────────
+    # Outlets: 0 jit_matrix -> live.push; 1 id -> observer inlet 1; 2 "property
+    # view_state" -> observer inlet 0; 3 "call request_view_state_change ..." -> live.object.
+    # The Push control surface id is found at runtime (live_app control_surfaces).
+    boxes.append(newobj("push_view", "js nam_push_view.js",
+                        1200, 6, numinlets=1, numoutlets=4,
+                        outlettype=["", "", "", ""], w=160))
+    boxes.append(newobj("push_live", "live.push", 1200, 120, numinlets=1, numoutlets=0, outlettype=[], w=70))
+    boxes.append(newobj("push_obs", "live.observer", 1260, 60, numinlets=2, numoutlets=2,
+                        outlettype=["", ""], w=90))
+    boxes.append(newobj("push_obj", "live.object", 1360, 60, numinlets=2, numoutlets=1,
+                        outlettype=[""], w=80))
+    boxes.append(newobj("pre_push_state", "prepend view_state", 1260, 90, w=130))
+    lines.append(line("push_view", 0, "push_live", 0))
+    lines.append(line("push_view", 1, "push_obs", 1))
+    lines.append(line("push_view", 2, "push_obs", 0))
+    lines.append(line("push_view", 1, "push_obj", 1))            # live.object needs the Push id too
+    lines.append(line("push_view", 3, "push_obj", 0))
+    lines.append(line("thisdev", 0, "push_view", 0))              # bang: Live API ready (not at loadbang)
+    lines.append(line("push_obs", 0, "pre_push_state", 0))
+    lines.append(line("pre_push_state", 0, "push_view", 0))
+    lines.append(line("jsloader", 8, "push_view", 0))             # info <model> <ir> <cat> <ir cat>
+    # Meters: ~20 Hz peak amplitude of device input / output (nam_push_view.js -> dB bars).
+    for nm, src in (("in", "half"), ("out", "bypass_sel")):
+        boxes.append(newobj(f"push_peak_{nm}", "peakamp~ 50", 1300, 36, numinlets=2, numoutlets=1,
+                            outlettype=["float"], w=90))
+        boxes.append(newobj(f"pre_push_{nm}", f"prepend lvl_{nm}", 1300, 36, w=110))
+        lines.append(line(src, 0, f"push_peak_{nm}", 0))
+        lines.append(line(f"push_peak_{nm}", 0, f"pre_push_{nm}", 0))
+        lines.append(line(f"pre_push_{nm}", 0, "push_view", 0))
 
     # ── Patcher shell ─────────────────────────────────────────────────────────
     patcher = {

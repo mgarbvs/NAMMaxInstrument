@@ -229,8 +229,9 @@
 					"id": "jsloader",
 					"maxclass": "newobj",
 					"numinlets": 1,
-					"numoutlets": 8,
+					"numoutlets": 9,
 					"outlettype": [
+						"",
 						"",
 						"",
 						"",
@@ -1505,7 +1506,9 @@
 								"Ampeg SVT Classic with 6x10",
 								"Dumble ODS #102 Ford Hyper Accuracy+",
 								"Dumble Steel String Singer needs IR",
+								"Fender '65 Twin Reverb Reissue _ 2x12 Combo",
 								"Fender Super Reverb 1977",
+								"Fortin Modded TS-9 Tube Screamer",
 								"Marshall 1960BV V30 and G12T75",
 								"Mesa Boogie Mark IIc+",
 								"Roland JC 120B Jazz Chorus",
@@ -2153,9 +2156,9 @@
 							"parameter_shortname": "Model9",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"AKG 414",
-								"sm57 and AKG 414",
-								"sm57"
+								"Reverb_2x12_BRIGHT_SM57",
+								"Reverb_2x12_CLEAN_SM57",
+								"Reverb_2x12_WARM_SM57"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2209,7 +2212,9 @@
 							"parameter_shortname": "Model10",
 							"parameter_type": 2,
 							"parameter_enum": [
-								""
+								"AKG 414",
+								"sm57 and AKG 414",
+								"sm57"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2263,8 +2268,9 @@
 							"parameter_shortname": "Model11",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"IIc+",
-								"IIc+_1"
+								"Fortin_TS9_1",
+								"Fortin_TS9_2",
+								"Fortin_TS9_3"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2318,12 +2324,7 @@
 							"parameter_shortname": "Model12",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"Off - SM57 & Royer 101",
-								"Off, Royer 101",
-								"Off, SM57",
-								"On, Royer R-101 & SM57",
-								"On, Royer R-101",
-								"On, SM57"
+								""
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2377,8 +2378,8 @@
 							"parameter_shortname": "Model13",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"D3_O3_C10",
-								"D6_O6_C10"
+								"IIc+",
+								"IIc+_1"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2410,6 +2411,120 @@
 			},
 			{
 				"box": {
+					"id": "Model14",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						716,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "NAM Model 14",
+							"parameter_shortname": "Model14",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"Off - SM57 & Royer 101",
+								"Off, Royer 101",
+								"Off, SM57",
+								"On, Royer R-101 & SM57",
+								"On, Royer R-101",
+								"On, SM57"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "Model14"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_Model14",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						740,
+						270,
+						22
+					],
+					"text": "prepend select_nam_model_by_push",
+					"varname": "pre_push_Model14"
+				}
+			},
+			{
+				"box": {
+					"id": "Model15",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						740,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "NAM Model 15",
+							"parameter_shortname": "Model15",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"D3_O3_C10",
+								"D6_O6_C10"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "Model15"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_Model15",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						764,
+						270,
+						22
+					],
+					"text": "prepend select_nam_model_by_push",
+					"varname": "pre_push_Model15"
+				}
+			},
+			{
+				"box": {
 					"id": "IRFile0",
 					"maxclass": "live.menu",
 					"numinlets": 1,
@@ -2420,7 +2535,7 @@
 					],
 					"patching_rect": [
 						940,
-						756,
+						804,
 						60,
 						22
 					],
@@ -2498,7 +2613,7 @@
 					],
 					"patching_rect": [
 						940,
-						780,
+						828,
 						260,
 						22
 					],
@@ -2518,7 +2633,7 @@
 					],
 					"patching_rect": [
 						940,
-						780,
+						828,
 						60,
 						22
 					],
@@ -2559,7 +2674,7 @@
 					],
 					"patching_rect": [
 						940,
-						804,
+						852,
 						260,
 						22
 					],
@@ -2579,7 +2694,7 @@
 					],
 					"patching_rect": [
 						940,
-						804,
+						852,
 						60,
 						22
 					],
@@ -2619,7 +2734,7 @@
 					],
 					"patching_rect": [
 						940,
-						828,
+						876,
 						260,
 						22
 					],
@@ -2639,7 +2754,7 @@
 					],
 					"patching_rect": [
 						940,
-						828,
+						876,
 						60,
 						22
 					],
@@ -2676,7 +2791,7 @@
 					],
 					"patching_rect": [
 						940,
-						852,
+						900,
 						260,
 						22
 					],
@@ -2696,7 +2811,7 @@
 					],
 					"patching_rect": [
 						940,
-						852,
+						900,
 						60,
 						22
 					],
@@ -2733,7 +2848,7 @@
 					],
 					"patching_rect": [
 						940,
-						876,
+						924,
 						260,
 						22
 					],
@@ -2753,7 +2868,7 @@
 					],
 					"patching_rect": [
 						940,
-						876,
+						924,
 						60,
 						22
 					],
@@ -2797,7 +2912,7 @@
 					],
 					"patching_rect": [
 						940,
-						900,
+						948,
 						260,
 						22
 					],
@@ -2817,7 +2932,7 @@
 					],
 					"patching_rect": [
 						940,
-						900,
+						948,
 						60,
 						22
 					],
@@ -2851,7 +2966,7 @@
 					],
 					"patching_rect": [
 						940,
-						924,
+						972,
 						260,
 						22
 					],
@@ -5217,6 +5332,179 @@
 					"vticks": 0,
 					"varname": "ir_waveform"
 				}
+			},
+			{
+				"box": {
+					"id": "push_view",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 4,
+					"outlettype": [
+						"",
+						"",
+						"",
+						""
+					],
+					"patching_rect": [
+						1200,
+						6,
+						160,
+						22
+					],
+					"text": "js nam_push_view.js",
+					"varname": "push_view"
+				}
+			},
+			{
+				"box": {
+					"id": "push_live",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"patching_rect": [
+						1200,
+						120,
+						70,
+						22
+					],
+					"text": "live.push",
+					"varname": "push_live"
+				}
+			},
+			{
+				"box": {
+					"id": "push_obs",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						""
+					],
+					"patching_rect": [
+						1260,
+						60,
+						90,
+						22
+					],
+					"text": "live.observer",
+					"varname": "push_obs"
+				}
+			},
+			{
+				"box": {
+					"id": "push_obj",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1360,
+						60,
+						80,
+						22
+					],
+					"text": "live.object",
+					"varname": "push_obj"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_state",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1260,
+						90,
+						130,
+						22
+					],
+					"text": "prepend view_state",
+					"varname": "pre_push_state"
+				}
+			},
+			{
+				"box": {
+					"id": "push_peak_in",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"float"
+					],
+					"patching_rect": [
+						1300,
+						36,
+						90,
+						22
+					],
+					"text": "peakamp~ 50",
+					"varname": "push_peak_in"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_in",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1300,
+						36,
+						110,
+						22
+					],
+					"text": "prepend lvl_in",
+					"varname": "pre_push_in"
+				}
+			},
+			{
+				"box": {
+					"id": "push_peak_out",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"float"
+					],
+					"patching_rect": [
+						1300,
+						36,
+						90,
+						22
+					],
+					"text": "peakamp~ 50",
+					"varname": "push_peak_out"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_out",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1300,
+						36,
+						110,
+						22
+					],
+					"text": "prepend lvl_out",
+					"varname": "pre_push_out"
+				}
 			}
 		],
 		"lines": [
@@ -6388,6 +6676,54 @@
 				"patchline": {
 					"source": [
 						"pre_push_Model13",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"Model14",
+						0
+					],
+					"destination": [
+						"pre_push_Model14",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_Model14",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"Model15",
+						0
+					],
+					"destination": [
+						"pre_push_Model15",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_Model15",
 						0
 					],
 					"destination": [
@@ -7967,6 +8303,186 @@
 						0
 					]
 				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"push_view",
+						0
+					],
+					"destination": [
+						"push_live",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"push_view",
+						1
+					],
+					"destination": [
+						"push_obs",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"push_view",
+						2
+					],
+					"destination": [
+						"push_obs",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"push_view",
+						1
+					],
+					"destination": [
+						"push_obj",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"push_view",
+						3
+					],
+					"destination": [
+						"push_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"thisdev",
+						0
+					],
+					"destination": [
+						"push_view",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"push_obs",
+						0
+					],
+					"destination": [
+						"pre_push_state",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_state",
+						0
+					],
+					"destination": [
+						"push_view",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"jsloader",
+						8
+					],
+					"destination": [
+						"push_view",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"half",
+						0
+					],
+					"destination": [
+						"push_peak_in",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"push_peak_in",
+						0
+					],
+					"destination": [
+						"pre_push_in",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_in",
+						0
+					],
+					"destination": [
+						"push_view",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"bypass_sel",
+						0
+					],
+					"destination": [
+						"push_peak_out",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"push_peak_out",
+						0
+					],
+					"destination": [
+						"pre_push_out",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_out",
+						0
+					],
+					"destination": [
+						"push_view",
+						0
+					]
+				}
 			}
 		],
 		"parameters": {
@@ -8113,6 +8629,16 @@
 			"Model13": [
 				"NAM Model 13",
 				"Model13",
+				0
+			],
+			"Model14": [
+				"NAM Model 14",
+				"Model14",
+				0
+			],
+			"Model15": [
+				"NAM Model 15",
+				"Model15",
 				0
 			],
 			"IRFile0": [
