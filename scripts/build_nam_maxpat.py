@@ -94,8 +94,16 @@ def _build_push_enums():
     Keys: nam_cat_idx, ir_cat_idx, nam_model_idx (cat0, compat), ir_file_idx (cat0, compat),
     Model0..ModelN (per-category NAM), IRFile0..IRFileM (per-category IR).
     """
-    nam_cats = _scan_subdirs(NAM_ROOT) or [""]
-    ir_cats  = _scan_subdirs(IR_ROOT)  or [""]
+    # Same rule as nam_loader.js _buildCategories: loose files in the root become a
+    # first "root" category. Without it every Push category is off by one at runtime.
+    def cats(root, exts):
+        c = _scan_subdirs(root)
+        return (["root"] + c if _scan_files(root, exts) else c) or [""]
+    def cat_dir(root, cat):
+        return root if cat == "root" else os.path.join(root, cat)
+
+    nam_cats = cats(NAM_ROOT, [".nam"])
+    ir_cats  = cats(IR_ROOT, [".wav"])   # loader only treats .wav as loose IR files
 
     result = {
         "nam_cat_idx": nam_cats,
@@ -104,14 +112,14 @@ def _build_push_enums():
 
     for i, cat in enumerate(nam_cats):
         if cat:
-            files = _scan_files(os.path.join(NAM_ROOT, cat), [".nam"])
+            files = _scan_files(cat_dir(NAM_ROOT, cat), [".nam"])
             result[f"Model{i}"] = _make_display_names(files, r"\.[nN][aA][mM]$") if files else [""]
         else:
             result[f"Model{i}"] = [""]
 
     for i, cat in enumerate(ir_cats):
         if cat:
-            files = _scan_files(os.path.join(IR_ROOT, cat), [".wav", ".aif", ".aiff"])
+            files = _scan_files(cat_dir(IR_ROOT, cat), [".wav", ".aif", ".aiff"])
             result[f"IRFile{i}"] = _make_display_names(files, r"\.(wav|aif|aiff)$") if files else [""]
         else:
             result[f"IRFile{i}"] = [""]
@@ -1226,6 +1234,10 @@ def build():
     lines.append(line("push_obs", 0, "pre_push_state", 0))
     lines.append(line("pre_push_state", 0, "push_view", 0))
     lines.append(line("jsloader", 8, "push_view", 0))             # info <model> <ir> <cat> <ir cat>
+    # IR loaded: hand the script the (device-unique) buffer name so it can plot the waveform.
+    boxes.append(msgbox("msg_push_irbuf", "irbuf ---ir_buf", 1200, 36, w=110))
+    lines.append(line("ir_buf", 1, "msg_push_irbuf", 0))
+    lines.append(line("msg_push_irbuf", 0, "push_view", 0))
     # Meters: ~20 Hz peak amplitude of device input / output (nam_push_view.js -> dB bars).
     for nm, src in (("in", "half"), ("out", "bypass_sel")):
         boxes.append(newobj(f"push_peak_{nm}", "peakamp~ 50", 1300, 36, numinlets=2, numoutlets=1,

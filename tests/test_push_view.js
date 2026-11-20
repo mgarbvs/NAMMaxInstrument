@@ -1,6 +1,6 @@
 "use strict";
 const assert = require("assert");
-const { stylesFor, needsSend, splitTags, wrap, eqDb } = require("../m4l/nam_push_view.js");
+const { stylesFor, needsSend, splitTags, wrap, eqDb, irEnvelope, fmtMs } = require("../m4l/nam_push_view.js");
 
 let passed = 0, failed = 0;
 function test(name, fn) {
@@ -49,6 +49,28 @@ test("eqDb: flat at 5/5/5, bass boost at 10, treble cut at 0", () => {
     assert.ok(Math.abs(eqDb(20, 5, 5, 10)) < 0.5);       // treble shelf leaves the lows alone
     assert.ok(Math.abs(eqDb(20, 7, 5, 5) - 8) < 0.5);    // bass 7 = +8 dB shelf (4 dB/step)
     assert.ok(Math.abs(eqDb(20000, 5, 5, 10) - 10) < 1); // treble 10 = +10 dB
+});
+
+test("irEnvelope: 0 dB at the peak, decays, floored, n columns", () => {
+    const s = Array.from({ length: 1000 }, (_, i) => (i % 2 ? -1 : 1) * Math.exp(-i / 100));
+    const { env: e } = irEnvelope(s, 10, 48);
+    assert.strictEqual(e.length, 10);
+    assert.ok(Math.abs(e[0]) < 1e-9);
+    assert.ok(e[1] < e[0] && e[9] < e[5]);
+    assert.ok(e.every(v => v >= -48));
+    assert.deepStrictEqual(irEnvelope([0, 0, 0], 3, 48).env, [-48, -48, -48]);
+});
+test("irEnvelope zooms to the audible part (short cab IR in a long file)", () => {
+    const s = new Array(48000).fill(0);
+    for (let i = 0; i < 200; i++) s[i] = Math.exp(-i / 20);   // below -48 dB from sample ~111
+    const r = irEnvelope(s, 100, 48);
+    assert.ok(r.frac > 0.002 && r.frac < 0.003, String(r.frac));   // ~111 / 48000
+    assert.ok(r.env[50] > -48 && r.env[50] < r.env[0]);   // the decay fills the plot
+});
+test("fmtMs", () => {
+    assert.strictEqual(fmtMs(3.24), "3.2 ms");
+    assert.strictEqual(fmtMs(85.4), "85 ms");
+    assert.strictEqual(fmtMs(1830), "1.8 s");
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

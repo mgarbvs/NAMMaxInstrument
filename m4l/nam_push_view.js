@@ -100,13 +100,36 @@ function eqDb(f, bass, mid, treble) {
            mag("high", 1800, 0.707, 2 * (treble - 5));
 }
 
+// Peak-per-column envelope of an IR in dB below its loudest sample (0 = peak,
+// floored at -floor), zoomed to the audible part (up to the last sample above the
+// floor). Returns {env, frac}: frac = shown part / whole IR, for the length label.
+function irEnvelope(samples, n, floor) {
+    var max = 0, end = 0, i;
+    for (i = 0; i < samples.length; i++) max = Math.max(max, Math.abs(samples[i]));
+    var thr = max * Math.pow(10, -floor / 20);
+    for (i = 0; i < samples.length; i++) if (Math.abs(samples[i]) > thr) end = i + 1;
+    end = Math.min(samples.length, Math.max(end, n));   // at least one sample per column
+    var env = [];
+    for (var c = 0; c < n; c++) {
+        var a = Math.floor(c * end / n), b = Math.max(a + 1, Math.floor((c + 1) * end / n)), p = 0;
+        for (i = a; i < b && i < end; i++) p = Math.max(p, Math.abs(samples[i]));
+        env.push(max > 0 && p > 0 ? Math.max(-floor, 20 * Math.log(p / max) / Math.LN10) : -floor);
+    }
+    return { env: env, frac: samples.length ? end / samples.length : 0 };
+}
+
+// 3.2 -> "3.2 ms", 1830 -> "1.8 s"
+function fmtMs(ms) {
+    return ms >= 1000 ? (ms / 1000).toFixed(1) + " s" : ms >= 10 ? Math.round(ms) + " ms" : ms.toFixed(1) + " ms";
+}
+
 function toDb(a) { return a > 0.000001 ? 20 * Math.log(a) / Math.LN10 : -120; }
 function clamp01(x) { return Math.max(0, Math.min(1, x)); }
 
 // ─── state ───────────────────────────────────────────────────────────────────
 var app = null, push = null, thisId = 0;
 var active = false, bank = -1, sentBank = -1, touched = [0, 0, 0, 0, 0, 0, 0, 0];
-var model = "-", ir = "-", namCat = "", irCat = "";
+var model = "-", ir = "-", namCat = "", irCat = "", irEnv = null, irLen = "";
 var lvlIn = 0, lvlOut = 0, meterIn = -120, meterOut = -120, phase = 0;
 var accent = ACCENT, tick = null, outMatrix = null;
 var P = this.patcher;
@@ -177,6 +200,13 @@ function sync() {
 // ─── data from the patch ─────────────────────────────────────────────────────
 function info(m, i, nc, ic) { model = m; ir = i; namCat = nc || ""; irCat = ic || ""; }
 function lvl_in(a) { lvlIn = a; }
+// "irbuf <buffer name>" each time an IR finishes loading.
+function irbuf(name) {
+    var b = new Buffer(name), len = b.framecount();
+    if (len <= 0) { irEnv = null; return; }
+    var r = irEnvelope(b.peek(1, 0, len), 200, 48);
+    irEnv = r.env; irLen = fmtMs(b.length() * r.frac);   // Buffer.length() is in ms
+}
 function lvl_out(a) { lvlOut = a; }
 
 // Current value of a parameter object in this patcher, by varname.
@@ -233,17 +263,22 @@ function drawNam(g) {
     lines(g, name[0], x, 78, 17, 19, WHITE, 214, 2, BOLD);
     for (var i = 0, px = x; i < name[1].length; i++) px += pill(g, name[1][i], px, 120, accent, i === 0) + 4;
 
-    // Cab (IR Cat + IR File): speaker cone whose dust cap breathes with the output
+    // Cab (IR Cat + IR File): IR name over its waveform (dB envelope, mirrored)
     var irOn = val("ir_on_menu") > 0, k = irOn ? 1 : 0.35;
     x = card(g, 3, 4, k);
-    var cx = x + 26, cy = 99, pulse = clamp01((meterOut + 40) / 40);
-    g.set_line_width(1.5);
-    g.set_source_rgba(dim(GREY, k)); g.ellipse(cx - 26, cy - 26, 52, 52); g.stroke();
-    g.set_source_rgba(dim([0.25, 0.25, 0.25, 1], k)); g.ellipse(cx - 20, cy - 20, 40, 40); g.fill();
-    var cap = 8 + (irOn ? 3 * pulse : 0);
-    g.set_source_rgba(dim(accent, k)); g.ellipse(cx - cap, cy - cap, cap * 2, cap * 2); g.fill();
-    lines(g, ir, x + 62, 78, 14, 16, dim(WHITE, k), 150, irOn ? 3 : 2);
-    if (!irOn) pill(g, "IR OFF", x + 62, 120, GREY, false);
+    var ww = 590 - x, wy = 112, wh = 22;
+    g.select_font_face(BOLD); g.set_font_size(14);
+    text(g, wrap(ir, function (t) { return g.text_measure(t)[0]; }, ww - 56, 1)[0], x, 76, 14, dim(WHITE, k), BOLD);
+    if (!irOn) pill(g, "IR OFF", 590 - 46, 64, GREY, false);
+    else if (irEnv) text(g, irLen, 590, 76, 10, GREY, FONT, 1);
+    fill(g, dim([1, 1, 1, 0.2], k), x, wy, ww, 1, 0);
+    if (irEnv) {
+        var cw = ww / irEnv.length;
+        for (i = 0; i < irEnv.length; i++) {
+            var h = wh * (1 + irEnv[i] / 48);
+            if (h > 0.5) fill(g, dim(irOn ? accent : GREY, k), x + i * cw, wy - h, Math.max(1, cw - 0.4), 2 * h, 0);
+        }
+    }
 
     // Gate (Threshold + On): input level vs threshold, so you see where it bites
     var gateOn = val("gate_on_menu") > 0, thr = val("gate_thresh_dial");
@@ -347,5 +382,5 @@ function draw() {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-    module.exports = { stylesFor: stylesFor, needsSend: needsSend, splitTags: splitTags, wrap: wrap, eqDb: eqDb };
+    module.exports = { stylesFor: stylesFor, needsSend: needsSend, splitTags: splitTags, wrap: wrap, eqDb: eqDb, irEnvelope: irEnvelope, fmtMs: fmtMs };
 }

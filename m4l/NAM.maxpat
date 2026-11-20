@@ -1497,6 +1497,7 @@
 							"parameter_shortname": "NamCat",
 							"parameter_type": 2,
 							"parameter_enum": [
+								"root",
 								"1970s Sunn Concert Lead + 2x15 Cab",
 								"1997 Match Brave 2x12",
 								"2016 Cadillac SRX",
@@ -1566,14 +1567,13 @@
 							"parameter_shortname": "Model0",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"Electro-Voice 635a - Middle, Normal + Treble Boost - Bass 6, Mid 5, Treble 5",
-								"Electro-Voice 635a Middle, Normal - Bass 6, Mid 5, Treble 5",
-								"M160 Middle, Normal + Treble Boost - Bass 6, Mid 5, Treble 5",
-								"M160 Middle, Normal - Bass 6, Mid 5, Treble 5",
-								"MD 421 Middle, Normal  - Bass 6, Mid 5, Treble 5",
-								"MD 421 Middle, Normal + Treble Boost - Bass 6, Mid 5, Treble 5",
-								"SM57 Middle, Normal + Treble Boost - Bass 6, Mid 5, Treble 5",
-								"Shure SM57 Middle, Normal - Bass 6, Mid 5, Treble 5"
+								"AC50 Mk.I - Clean + Bright",
+								"BNO JT45DR I Crunch BAL CAB3",
+								"FDR SR65 CAB Lead",
+								"FNDR BFDRI VB Clean BAL2 CAB",
+								"FNDR BFSR VB Edge WRM2 CAB FREE",
+								"MRSH SL68 I Drive BRI CAB",
+								"VX TB30 BR Edge0 BAL2 CAB FREE"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -1627,8 +1627,14 @@
 							"parameter_shortname": "Model1",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"Hi",
-								"Lo"
+								"Electro-Voice 635a - Middle, Normal + Treble Boost - Bass 6, Mid 5, Treble 5",
+								"Electro-Voice 635a Middle, Normal - Bass 6, Mid 5, Treble 5",
+								"M160 Middle, Normal + Treble Boost - Bass 6, Mid 5, Treble 5",
+								"M160 Middle, Normal - Bass 6, Mid 5, Treble 5",
+								"MD 421 Middle, Normal  - Bass 6, Mid 5, Treble 5",
+								"MD 421 Middle, Normal + Treble Boost - Bass 6, Mid 5, Treble 5",
+								"SM57 Middle, Normal + Treble Boost - Bass 6, Mid 5, Treble 5",
+								"Shure SM57 Middle, Normal - Bass 6, Mid 5, Treble 5"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -1682,10 +1688,8 @@
 							"parameter_shortname": "Model2",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"BOTTOM SPEAKERS (SPORTS TALK RADIO VOLUME)",
-								"BOTTOM SPEAKERS (VOLUME 55)",
-								"BOTTOM SPEAKERS + DEATH BY AUDIO REVERBERATION MACHINE",
-								"TOP SPEAKERS (VOLUME 55)"
+								"Hi",
+								"Lo"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -1739,9 +1743,10 @@
 							"parameter_shortname": "Model3",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"Blue Mesa OS - jp_is_out_of_tune",
-								"Green SD1 Mesa OS - jp_is_out_of_tune",
-								"Red Mesa OS - jp_is_out_of_tune"
+								"BOTTOM SPEAKERS (SPORTS TALK RADIO VOLUME)",
+								"BOTTOM SPEAKERS (VOLUME 55)",
+								"BOTTOM SPEAKERS + DEATH BY AUDIO REVERBERATION MACHINE",
+								"TOP SPEAKERS (VOLUME 55)"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -1795,7 +1800,9 @@
 							"parameter_shortname": "Model4",
 							"parameter_type": 2,
 							"parameter_enum": [
-								""
+								"Blue Mesa OS - jp_is_out_of_tune",
+								"Green SD1 Mesa OS - jp_is_out_of_tune",
+								"Red Mesa OS - jp_is_out_of_tune"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -1849,7 +1856,7 @@
 							"parameter_shortname": "Model5",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"Deluxe Reverb"
+								""
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -1903,14 +1910,7 @@
 							"parameter_shortname": "Model6",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"Gain 10 Ultra Lo and Hi MD 421",
-								"Gain 10 Ultra Lo and Hi SM57",
-								"MD 421",
-								"SM75",
-								"Ultra Hi MD 421",
-								"Ultra Hi SM57",
-								"Ultra Lo MD 421",
-								"Ultra Lo SM57"
+								"Deluxe Reverb"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -1962,6 +1962,67 @@
 						"valueof": {
 							"parameter_longname": "NAM Model 7",
 							"parameter_shortname": "Model7",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"Gain 10 Ultra Lo and Hi MD 421",
+								"Gain 10 Ultra Lo and Hi SM57",
+								"MD 421",
+								"SM75",
+								"Ultra Hi MD 421",
+								"Ultra Hi SM57",
+								"Ultra Lo MD 421",
+								"Ultra Lo SM57"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "Model7"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_Model7",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						572,
+						270,
+						22
+					],
+					"text": "prepend select_nam_model_by_push",
+					"varname": "pre_push_Model7"
+				}
+			},
+			{
+				"box": {
+					"id": "Model8",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						572,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "NAM Model 8",
+							"parameter_shortname": "Model8",
 							"parameter_type": 2,
 							"parameter_enum": [
 								"SLAMMIN_DUMBLE_FORD_CLN_BALANCED_S",
@@ -2054,62 +2115,6 @@
 							]
 						}
 					},
-					"varname": "Model7"
-				}
-			},
-			{
-				"box": {
-					"id": "pre_push_Model7",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						940,
-						572,
-						270,
-						22
-					],
-					"text": "prepend select_nam_model_by_push",
-					"varname": "pre_push_Model7"
-				}
-			},
-			{
-				"box": {
-					"id": "Model8",
-					"maxclass": "live.menu",
-					"numinlets": 1,
-					"numoutlets": 2,
-					"outlettype": [
-						"int",
-						"bang"
-					],
-					"patching_rect": [
-						940,
-						572,
-						60,
-						22
-					],
-					"parameter_enable": 1,
-					"hidden": 1,
-					"saved_attribute_attributes": {
-						"valueof": {
-							"parameter_longname": "NAM Model 8",
-							"parameter_shortname": "Model8",
-							"parameter_type": 2,
-							"parameter_enum": [
-								"Clean",
-								"Drive 1",
-								"Drive 2"
-							],
-							"parameter_initial_enable": 1,
-							"parameter_initial": [
-								0
-							]
-						}
-					},
 					"varname": "Model8"
 				}
 			},
@@ -2156,9 +2161,9 @@
 							"parameter_shortname": "Model9",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"Reverb_2x12_BRIGHT_SM57",
-								"Reverb_2x12_CLEAN_SM57",
-								"Reverb_2x12_WARM_SM57"
+								"Clean",
+								"Drive 1",
+								"Drive 2"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2212,9 +2217,9 @@
 							"parameter_shortname": "Model10",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"AKG 414",
-								"sm57 and AKG 414",
-								"sm57"
+								"Reverb_2x12_BRIGHT_SM57",
+								"Reverb_2x12_CLEAN_SM57",
+								"Reverb_2x12_WARM_SM57"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2268,9 +2273,9 @@
 							"parameter_shortname": "Model11",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"Fortin_TS9_1",
-								"Fortin_TS9_2",
-								"Fortin_TS9_3"
+								"AKG 414",
+								"sm57 and AKG 414",
+								"sm57"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2324,7 +2329,9 @@
 							"parameter_shortname": "Model12",
 							"parameter_type": 2,
 							"parameter_enum": [
-								""
+								"Fortin_TS9_1",
+								"Fortin_TS9_2",
+								"Fortin_TS9_3"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2378,8 +2385,7 @@
 							"parameter_shortname": "Model13",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"IIc+",
-								"IIc+_1"
+								""
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2433,12 +2439,8 @@
 							"parameter_shortname": "Model14",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"Off - SM57 & Royer 101",
-								"Off, Royer 101",
-								"Off, SM57",
-								"On, Royer R-101 & SM57",
-								"On, Royer R-101",
-								"On, SM57"
+								"IIc+",
+								"IIc+_1"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2492,8 +2494,12 @@
 							"parameter_shortname": "Model15",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"D3_O3_C10",
-								"D6_O6_C10"
+								"Off - SM57 & Royer 101",
+								"Off, Royer 101",
+								"Off, SM57",
+								"On, Royer R-101 & SM57",
+								"On, Royer R-101",
+								"On, SM57"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2525,6 +2531,61 @@
 			},
 			{
 				"box": {
+					"id": "Model16",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						764,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "NAM Model 16",
+							"parameter_shortname": "Model16",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"D3_O3_C10",
+								"D6_O6_C10"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "Model16"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_Model16",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						788,
+						270,
+						22
+					],
+					"text": "prepend select_nam_model_by_push",
+					"varname": "pre_push_Model16"
+				}
+			},
+			{
+				"box": {
 					"id": "IRFile0",
 					"maxclass": "live.menu",
 					"numinlets": 1,
@@ -2535,7 +2596,7 @@
 					],
 					"patching_rect": [
 						940,
-						804,
+						828,
 						60,
 						22
 					],
@@ -2545,6 +2606,61 @@
 						"valueof": {
 							"parameter_longname": "IR File 0",
 							"parameter_shortname": "IRFile0",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"1920s Concrete Water Reservoir in the woods - DeConv",
+								"REVERB DEL OFICIO"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "IRFile0"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_IRFile0",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						852,
+						260,
+						22
+					],
+					"text": "prepend select_ir_file_by_push",
+					"varname": "pre_push_IRFile0"
+				}
+			},
+			{
+				"box": {
+					"id": "IRFile1",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						852,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "IR File 1",
+							"parameter_shortname": "IRFile1",
 							"parameter_type": 2,
 							"parameter_enum": [
 								"C414 - Distant 12In",
@@ -2599,67 +2715,6 @@
 							]
 						}
 					},
-					"varname": "IRFile0"
-				}
-			},
-			{
-				"box": {
-					"id": "pre_push_IRFile0",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						940,
-						828,
-						260,
-						22
-					],
-					"text": "prepend select_ir_file_by_push",
-					"varname": "pre_push_IRFile0"
-				}
-			},
-			{
-				"box": {
-					"id": "IRFile1",
-					"maxclass": "live.menu",
-					"numinlets": 1,
-					"numoutlets": 2,
-					"outlettype": [
-						"int",
-						"bang"
-					],
-					"patching_rect": [
-						940,
-						828,
-						60,
-						22
-					],
-					"parameter_enable": 1,
-					"hidden": 1,
-					"saved_attribute_attributes": {
-						"valueof": {
-							"parameter_longname": "IR File 1",
-							"parameter_shortname": "IRFile1",
-							"parameter_type": 2,
-							"parameter_enum": [
-								"4033 A107",
-								"4033 AH",
-								"57 A107",
-								"57 AH",
-								"D6 A107",
-								"D6 AH",
-								"e602 A107",
-								"e602 AH"
-							],
-							"parameter_initial_enable": 1,
-							"parameter_initial": [
-								0
-							]
-						}
-					},
 					"varname": "IRFile1"
 				}
 			},
@@ -2674,7 +2729,7 @@
 					],
 					"patching_rect": [
 						940,
-						852,
+						876,
 						260,
 						22
 					],
@@ -2694,7 +2749,7 @@
 					],
 					"patching_rect": [
 						940,
-						852,
+						876,
 						60,
 						22
 					],
@@ -2706,13 +2761,14 @@
 							"parameter_shortname": "IRFile2",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"cc8",
-								"m160+sm57_dc",
-								"m160",
-								"mc834",
-								"md421",
-								"oc818",
-								"sm57"
+								"4033 A107",
+								"4033 AH",
+								"57 A107",
+								"57 AH",
+								"D6 A107",
+								"D6 AH",
+								"e602 A107",
+								"e602 AH"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2734,7 +2790,7 @@
 					],
 					"patching_rect": [
 						940,
-						876,
+						900,
 						260,
 						22
 					],
@@ -2754,7 +2810,7 @@
 					],
 					"patching_rect": [
 						940,
-						876,
+						900,
 						60,
 						22
 					],
@@ -2766,10 +2822,13 @@
 							"parameter_shortname": "IRFile3",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"high",
-								"low",
-								"lower",
-								"mid"
+								"cc8",
+								"m160+sm57_dc",
+								"m160",
+								"mc834",
+								"md421",
+								"oc818",
+								"sm57"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2791,7 +2850,7 @@
 					],
 					"patching_rect": [
 						940,
-						900,
+						924,
 						260,
 						22
 					],
@@ -2811,7 +2870,7 @@
 					],
 					"patching_rect": [
 						940,
-						900,
+						924,
 						60,
 						22
 					],
@@ -2823,10 +2882,10 @@
 							"parameter_shortname": "IRFile4",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"BIG - 48 24",
-								"BIG",
-								"LEAN - 48 24",
-								"LEAN"
+								"high",
+								"low",
+								"lower",
+								"mid"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2848,7 +2907,7 @@
 					],
 					"patching_rect": [
 						940,
-						924,
+						948,
 						260,
 						22
 					],
@@ -2868,7 +2927,7 @@
 					],
 					"patching_rect": [
 						940,
-						924,
+						948,
 						60,
 						22
 					],
@@ -2880,17 +2939,10 @@
 							"parameter_shortname": "IRFile5",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"FatPlate",
-								"JazzHall",
-								"LargeChamber",
-								"LargeHall",
-								"LargePlate",
-								"LargeWoodRoom",
-								"MediumPlate",
-								"SmallChamber",
-								"SmallPlate",
-								"SmallWoodRoom",
-								"ThinPlate"
+								"BIG - 48 24",
+								"BIG",
+								"LEAN - 48 24",
+								"LEAN"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2912,7 +2964,7 @@
 					],
 					"patching_rect": [
 						940,
-						948,
+						972,
 						260,
 						22
 					],
@@ -2932,7 +2984,7 @@
 					],
 					"patching_rect": [
 						940,
-						948,
+						972,
 						60,
 						22
 					],
@@ -2944,7 +2996,17 @@
 							"parameter_shortname": "IRFile6",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"Mesa_OS_4x12_57_m160"
+								"FatPlate",
+								"JazzHall",
+								"LargeChamber",
+								"LargeHall",
+								"LargePlate",
+								"LargeWoodRoom",
+								"MediumPlate",
+								"SmallChamber",
+								"SmallPlate",
+								"SmallWoodRoom",
+								"ThinPlate"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2966,12 +3028,66 @@
 					],
 					"patching_rect": [
 						940,
-						972,
+						996,
 						260,
 						22
 					],
 					"text": "prepend select_ir_file_by_push",
 					"varname": "pre_push_IRFile6"
+				}
+			},
+			{
+				"box": {
+					"id": "IRFile7",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						996,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "IR File 7",
+							"parameter_shortname": "IRFile7",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"Mesa_OS_4x12_57_m160"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "IRFile7"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_IRFile7",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						1020,
+						260,
+						22
+					],
+					"text": "prepend select_ir_file_by_push",
+					"varname": "pre_push_IRFile7"
 				}
 			},
 			{
@@ -5204,6 +5320,7 @@
 							"parameter_shortname": "IRCat",
 							"parameter_type": 2,
 							"parameter_enum": [
+								"root",
 								"1971 Fender Twin Reverb Cabinet with Oxford 12T6-10 IR Collection",
 								"Bass Ampeg SVT  8x10",
 								"Celestion V30",
@@ -5428,6 +5545,25 @@
 					],
 					"text": "prepend view_state",
 					"varname": "pre_push_state"
+				}
+			},
+			{
+				"box": {
+					"id": "msg_push_irbuf",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1200,
+						36,
+						110,
+						22
+					],
+					"text": "irbuf ---ir_buf",
+					"varname": "msg_push_irbuf"
 				}
 			},
 			{
@@ -6735,6 +6871,30 @@
 			{
 				"patchline": {
 					"source": [
+						"Model16",
+						0
+					],
+					"destination": [
+						"pre_push_Model16",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_Model16",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"IRFile0",
 						0
 					],
@@ -6892,6 +7052,30 @@
 				"patchline": {
 					"source": [
 						"pre_push_IRFile6",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"IRFile7",
+						0
+					],
+					"destination": [
+						"pre_push_IRFile7",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_IRFile7",
 						0
 					],
 					"destination": [
@@ -8415,6 +8599,30 @@
 			{
 				"patchline": {
 					"source": [
+						"ir_buf",
+						1
+					],
+					"destination": [
+						"msg_push_irbuf",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"msg_push_irbuf",
+						0
+					],
+					"destination": [
+						"push_view",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"half",
 						0
 					],
@@ -8641,6 +8849,11 @@
 				"Model15",
 				0
 			],
+			"Model16": [
+				"NAM Model 16",
+				"Model16",
+				0
+			],
 			"IRFile0": [
 				"IR File 0",
 				"IRFile0",
@@ -8674,6 +8887,11 @@
 			"IRFile6": [
 				"IR File 6",
 				"IRFile6",
+				0
+			],
+			"IRFile7": [
+				"IR File 7",
+				"IRFile7",
 				0
 			],
 			"nam_live_drop": [
