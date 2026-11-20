@@ -250,6 +250,10 @@ function _pushInfo() {
     var m = nam_models[selected_nam_model], f = ir_files[selected_ir_file];
     var nc = nam_categories[selected_nam_cat], ic = ir_categories[selected_ir_cat];
     outlet(OUT_PUSH, "info", m ? m.name : "-", f ? f.name : "-", nc ? nc.name : "", ic ? ic.name : "");
+    // neighbours for the Push browse list: "nav <model i> <prev> <next> <cat i> <prev> <next>"
+    function nb(list, i, d) { var x = list[i + d]; return x ? x.name : "-"; }
+    outlet(OUT_PUSH, "nav", selected_nam_model, nb(nam_models, selected_nam_model, -1), nb(nam_models, selected_nam_model, 1),
+           selected_nam_cat, nb(nam_categories, selected_nam_cat, -1), nb(nam_categories, selected_nam_cat, 1));
 }
 
 function _setPushMenuValue(varname, idx) {

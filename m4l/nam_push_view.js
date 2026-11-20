@@ -199,6 +199,13 @@ function sync() {
 
 // ─── data from the patch ─────────────────────────────────────────────────────
 function info(m, i, nc, ic) { model = m; ir = i; namCat = nc || ""; irCat = ic || ""; }
+// Browse list neighbours; the list shows while NamCat/Model is touched or just changed.
+var browse = { m: -1, pm: "-", nm: "-", c: -1, pc: "-", nc: "-" }, browseKind = "m", browseUntil = 0;
+function nav(mi, pm, nm, ci, pc, nc) {
+    var kind = ci !== browse.c ? "c" : mi !== browse.m ? "m" : null;
+    if (kind && browse.m >= 0) { browseKind = kind; browseUntil = Date.now() + 1200; }
+    browse = { m: mi, pm: String(pm), nm: String(nm), c: ci, pc: String(pc), nc: String(nc) };
+}
 function lvl_in(a) { lvlIn = a; }
 // "irbuf <buffer name>" each time an IR finishes loading.
 function irbuf(name) {
@@ -239,6 +246,7 @@ function lines(g, s, x, y, size, lh, c, maxW, maxLines, font) {
 function pill(g, s, x, y, c, solid) {   // returns width
     g.select_font_face(BOLD); g.set_font_size(10);
     var w = g.text_measure(s)[0] + 12;
+    fill(g, [0, 0, 0, 1], x - 2, y - 2, w + 4, 19, 9);
     if (solid) fill(g, c, x, y, w, 15, 7); else stroke(g, c, x + 0.5, y + 0.5, w - 1, 14, 7, 1);
     text(g, s, x + 6, y + 11, 10, solid ? [0, 0, 0, 1] : c, BOLD);
     return w;
@@ -246,6 +254,17 @@ function pill(g, s, x, y, c, solid) {   // returns width
 // Push draws each parameter's name (y 25-34) and value (y 40-55) over this
 // picture, so custom graphics live in y 58..140.
 var Y0 = 58;
+
+// Hex perforation in the accent colour, invisible on the left and fading in to the
+// right so text on the left stays clean.
+function grill(g, x0, y0, w, h) {
+    for (var r = 0, y = y0 + 3; y < y0 + h - 1; r++, y += 6) {
+        for (var x = x0 + 3 + (r % 2 ? 3 : 0); x < x0 + w - 1; x += 6) {
+            var t = clamp01((x - x0 - 75) / 140);
+            if (t > 0) fill(g, dim(accent, 0.45 * t), x - 1.5, y - 1.5, 3, 3, 1.5);
+        }
+    }
+}
 
 // Card spanning encoder columns c0..c1: an accent bar, outlined while touched.
 function card(g, c0, c1, k) {
@@ -258,10 +277,31 @@ function card(g, c0, c1, k) {
 
 // ─── pages ───────────────────────────────────────────────────────────────────
 function drawNam(g) {
-    // Amp (Cat + Model): full model name (Push truncates it) + tag pills
-    var x = card(g, 0, 1, 1), name = splitTags(model);
-    lines(g, name[0], x, 78, 17, 19, WHITE, 214, 2, BOLD);
-    for (var i = 0, px = x; i < name[1].length; i++) px += pill(g, name[1][i], px, 120, accent, i === 0) + 4;
+    // Amp (Cat + Model): accent perforated grill fading in from the right; while
+    // NamCat/Model is touched or just turned, a prev / current / next browse list.
+    var x = card(g, 0, 1, 1);
+    var kind = touched[0] ? "c" : touched[1] ? "m" : Date.now() < browseUntil ? browseKind : null;
+    if (kind) {
+        var cur = kind === "c" ? (namCat || "-") : splitTags(model)[0];
+        var prev = kind === "c" ? browse.pc : splitTags(browse.pm)[0], next = kind === "c" ? browse.nc : splitTags(browse.nm)[0];
+        g.select_font_face(FONT); g.set_font_size(12);
+        var m12 = function (t) { return g.text_measure(t)[0]; };
+        text(g, wrap(prev, m12, 214, 1)[0], x, 74, 12, GREY);
+        fill(g, accent, x - 7, 84, 3, 20, 1.5);
+        g.select_font_face(BOLD); g.set_font_size(16);
+        text(g, wrap(cur, function (t) { return g.text_measure(t)[0]; }, 214, 1)[0], x, 100, 16, WHITE, BOLD);
+        text(g, wrap(next, m12, 214, 1)[0], x, 124, 12, GREY);
+    } else {
+        grill(g, x - 10, Y0 + 3, 230, BOT - Y0 - 6);
+        var name = splitTags(model);
+        g.select_font_face(BOLD); g.set_font_size(17);
+        var ls = wrap(name[0], function (t) { return g.text_measure(t)[0]; }, 214, 2);
+        for (var i = 0; i < ls.length; i++) {
+            fill(g, [0, 0, 0, 1], x - 4, 78 + i * 19 - 15, g.text_measure(ls[i])[0] + 8, 20, 3);
+            text(g, ls[i], x, 78 + i * 19, 17, WHITE, BOLD);
+        }
+        for (var px = x, i = 0; i < name[1].length; i++) px += pill(g, name[1][i], px, 120, accent, i === 0) + 4;
+    }
 
     // Cab (IR Cat + IR File): IR name over its waveform (dB envelope, mirrored)
     var irOn = val("ir_on_menu") > 0, k = irOn ? 1 : 0.35;
