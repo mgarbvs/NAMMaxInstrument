@@ -357,6 +357,18 @@ function reset() {
     assertEq(st(""), false, "empty head → mono");
 })();
 
+// 14c. dbg goes to node.script only after rehydrate says debug is on
+(function() {
+    reset();
+    var sent = function() { return stateMsgs("dbg").length; };
+    loader.rehydrate(JSON.stringify({}));
+    loader.select_nam_category(0);
+    assertEq(sent(), 0, "no dbg without debug flag");
+    loader.rehydrate(JSON.stringify({ debug: 1 }));
+    assertEq(sent() > 0, true, "dbg sent once debug is on");
+    loader.rehydrate(JSON.stringify({}));
+})();
+
 // 15. Rack preset: each device's own restored live.drop wins over the shared
 //     state.json relpath (last pick by *any* instance). Live copies preset files
 //     into User Library/Imported, so the path isn't under the NAM/IR roots.

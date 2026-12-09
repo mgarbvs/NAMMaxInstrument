@@ -69,8 +69,9 @@ function save() {
 // Node-for-Max's maxApi.outlet takes message atoms only (no outlet index);
 // passing 0 as the first arg leaks it as a literal `0` atom prefixed to the
 // JSON, which then fails JSON.parse in the loader's rehydrate handler.
+// debug tells the loader to send its dbg lines; it isn't saved.
 function emitRehydrate() {
-    maxApi.outlet(JSON.stringify(state));
+    maxApi.outlet(JSON.stringify(DEBUG_ON ? Object.assign({ debug: 1 }, state) : state));
 }
 
 maxApi.addHandler("set_nam_root", (...args) => {
@@ -101,9 +102,7 @@ maxApi.addHandler("dbg", (...args) => {
     } catch (e) { /* debugging aid only */ }
 });
 
-maxApi.addHandler("get_all", () => {
-    maxApi.outlet(JSON.stringify(state));
-});
+maxApi.addHandler("get_all", emitRehydrate);
 
 load();
 maxApi.post("nam_state.js loaded");

@@ -168,11 +168,11 @@ function _setupPushObs(varname, shortname) {
                 _lapi_guard[varname] = false;
                 _lapi_obs[varname] = new LiveAPI(_pobs_cbfns[varname], "this_device parameters " + i);
                 _lapi_obs[varname].property = "value";
-                post("push obs OK: " + varname + " param[" + i + "]\n");
+                _dbg("push obs OK:", varname, "param[" + i + "]");
                 return;
             }
         }
-        post("push obs NOT FOUND: " + varname + "/" + shortname + "\n");
+        _dbg("push obs NOT FOUND:", varname + "/" + shortname);
     } catch(e) {
         post("push obs ERR: " + varname + " " + e + "\n");
     }
@@ -216,7 +216,6 @@ function _sendBanksEdit(bankId, slotIdx, paramName) {
     var b = _patcher && _patcher.getnamed("live_banks");
     if (!b) return;
     b.message("edit", bankId, "-", slotIdx, paramName);
-    post("live_banks edit " + bankId + " slot " + slotIdx + " → " + paramName + "\n");
 }
 
 function _populateBanks() {
@@ -233,7 +232,7 @@ function _populateBanks() {
     b.message("edit", 0, "NAM", 0, "NAM Cat", 1, "NAM Model " + catN, 2, "NAM Dry/Wet", 3, "IR Cat", 4, "IR File " + irN);
     b.message("edit", 0, "-", 5, "IR Dry/Wet", 6, "Noise Gate Threshold", 7, "Noise Gate On");
     _banks_created = true;
-    post("live_banks populated: NAM=Model" + catN + "\n");
+    _dbg("live_banks populated: NAM=Model" + catN);
     b.message("getcount");
     b.message("getname", 0);
 }
@@ -248,7 +247,10 @@ function init_banks() {
 // Used to mirror model/file index to the per-category shadow menu without needing
 // a receive/prepend-set chain in the patch.
 // Opt-in trace (touch ~/Documents/NAM/debug.on, reload): nam_state.js writes debug.log.
-function _dbg() { _sendState("dbg", arrayfromargs(arguments).join(" ")); }
+// Off until rehydrate says ~/Documents/NAM/debug.on exists: sending dbg to
+// node.script before it is ready warns in the Max console.
+var _debug = false;
+function _dbg() { if (_debug) _sendState("dbg", arrayfromargs(arguments).join(" ")); }
 
 function _pushInfo() {
     var m = nam_models[selected_nam_model], f = ir_files[selected_ir_file];
@@ -842,7 +844,6 @@ function sr_changed() {
 
 // Called by nam_state.js on device load with a JSON string of saved state.
 function rehydrate() {
-    _dbg("rehydrate");
     _startup_phase = false;
     var raw = arrayfromargs(arguments).join(" ");
     if (!raw || !/\S/.test(raw)) return;
@@ -858,6 +859,8 @@ function rehydrate() {
             return;
         }
     }
+    _debug = !!state.debug;
+    _dbg("rehydrate");
     if (state.nam_root) {
         nam_root = maxPathToPosix(state.nam_root);
         nam_categories = _buildCategories(nam_root, ".nam");
