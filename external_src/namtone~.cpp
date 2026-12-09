@@ -7,13 +7,25 @@
 //   CMake), the real DSP path is compiled. Otherwise the external is a
 //   passthrough, so build.sh still works while thirdparty deps are absent.
 //
+// Stereo: two signal channels (L, R) go through ONE BasicNamToneStack with
+// numChannels=2 (its biquads keep per-channel state), like the plugin's tone
+// stack which processes every model output channel.
+//
+// Parameter timing (matches the plugin's _ApplyDSPStaging): setters store
+// atomics + a dirty flag; the audio thread calls SetParam at the top of the
+// next perform64. A separate flag + clock only emits the params list.
+//
 // Sample-rate handling:
 //   BasicNamToneStack needs sample rate; we call Reset() in dsp64 each time the
 //   audio chain reconfigures. NEVER allocate or call Reset in perform64.
 //
+// Inlets:
+//   0 — (signal) audio L in / messages: bass, mid, treble (0..10)
+//   1 — (signal) audio R in
 // Outlets:
-//   0 — (signal) audio out
-//   1 — params list (bass, mid, treble) emitted on each parameter change;
+//   0 — (signal) audio L out
+//   1 — (signal) audio R out
+//   2 — params list (bass, mid, treble) emitted on each parameter change;
 //       eq_curve.jsui reads this and redraws the response from the same three
 //       biquads (150 Hz low shelf, 425 Hz peak, 1.8 kHz high shelf).
 
@@ -69,7 +81,8 @@ typedef struct _namtone {
     std::atomic<double> bass;
     std::atomic<double> mid;
     std::atomic<double> treble;
-    std::atomic<bool>   params_dirty;     // set by setters, drained by clock_tick
+    std::atomic<bool>   params_dirty;     // set by setters, drained at top of perform64
+    std::atomic<bool>   emit_dirty;       // set by setters, drained by clock_tick
 
     void       *param_clock;               // deferred meta-outlet emission
 
@@ -78,11 +91,11 @@ typedef struct _namtone {
     double      current_sample_rate;
     long        current_block_size;
 
-    // DSP_SAMPLE scratch (mono). The tone stack's Process returns pointers
-    // into its own internal output buffer, so we only need a writable input
-    // array. DSP_SAMPLE is double (AudioDSPTools default).
+    // DSP_SAMPLE scratch (L then R, scratch_size each). The tone stack's
+    // Process returns pointers into its own internal output buffer, so we only
+    // need a writable input array. DSP_SAMPLE is double (AudioDSPTools default).
     DSP_SAMPLE *scratch_in;
-    DSP_SAMPLE *scratch_in_ptrs[1];
+    DSP_SAMPLE *scratch_in_ptrs[2];
     long        scratch_size;
 #endif
 } t_namtone;
@@ -132,16 +145,18 @@ static void *namtone_new(t_symbol *, long, t_atom *)
     t_namtone *x = (t_namtone *)object_alloc(s_namtone_class);
     if (!x) return nullptr;
 
-    dsp_setup((t_pxobject *)x, 1);
+    dsp_setup((t_pxobject *)x, 2);
 
-    // Outlets: innermost-first → meta_out (right) then signal (left).
+    // Outlets: rightmost-first → meta_out, signal R, signal L.
     x->meta_out = outlet_new(x, nullptr);
+    outlet_new(x, "signal");
     outlet_new(x, "signal");
 
     x->bass.store(5.0);
     x->mid.store(5.0);
     x->treble.store(5.0);
     x->params_dirty.store(true);
+    x->emit_dirty.store(true);
 
     x->param_clock = clock_new(x, (method)namtone_clock_tick);
 
@@ -151,6 +166,7 @@ static void *namtone_new(t_symbol *, long, t_atom *)
     x->current_block_size  = 0;
     x->scratch_in          = nullptr;
     x->scratch_in_ptrs[0]  = nullptr;
+    x->scratch_in_ptrs[1]  = nullptr;
     x->scratch_size        = 0;
 #endif
     return x;
@@ -174,6 +190,7 @@ static void namtone_free(t_namtone *x)
     delete[] x->scratch_in;
     x->scratch_in         = nullptr;
     x->scratch_in_ptrs[0] = nullptr;
+    x->scratch_in_ptrs[1] = nullptr;
     x->scratch_size       = 0;
 #endif
 }
@@ -183,11 +200,13 @@ static void namtone_free(t_namtone *x)
 static void namtone_assist(t_namtone *, void *, long m, long a, char *s)
 {
     if (m == ASSIST_INLET) {
-        snprintf(s, 256, "(signal) audio in / messages: bass/mid/treble 0..10");
+        if (a == 0) snprintf(s, 256, "(signal) audio L in / messages: bass/mid/treble 0..10");
+        else                  snprintf(s, 256, "(signal) audio R in");
     } else {
         switch (a) {
-            case 0: snprintf(s, 256, "(signal) audio out"); break;
-            case 1: snprintf(s, 256, "params list (bass, mid, treble) on change"); break;
+            case 0: snprintf(s, 256, "(signal) audio L out"); break;
+            case 1: snprintf(s, 256, "(signal) audio R out"); break;
+            case 2: snprintf(s, 256, "params list (bass, mid, treble) on change"); break;
         }
     }
 }
@@ -200,8 +219,9 @@ static void namtone_dsp64(t_namtone *x, t_object *dsp64, short *,
 #if NAM_CORE_AVAILABLE
     if (maxvectorsize > x->scratch_size) {
         delete[] x->scratch_in;
-        x->scratch_in         = new DSP_SAMPLE[maxvectorsize];
+        x->scratch_in         = new DSP_SAMPLE[2 * maxvectorsize];
         x->scratch_in_ptrs[0] = x->scratch_in;
+        x->scratch_in_ptrs[1] = x->scratch_in + maxvectorsize;
         x->scratch_size       = maxvectorsize;
     }
 
@@ -226,46 +246,51 @@ static void namtone_dsp64(t_namtone *x, t_object *dsp64, short *,
 static void namtone_perform64(t_namtone *x, t_object *, double **ins, long,
                               double **outs, long, long sampleframes, long, void *)
 {
-    double *in  = ins[0];
-    double *out = outs[0];
+    const double *inL = ins[0],  *inR = ins[1];
+    double       *outL = outs[0], *outR = outs[1];
 
 #if NAM_CORE_AVAILABLE
     if (x->stack && x->scratch_in) {
+        // Apply knob changes at the top of the block, like the plugin.
+        if (x->params_dirty.exchange(false)) namtone_apply_params(x);
+
         for (long i = 0; i < sampleframes; ++i) {
-            x->scratch_in[i] = static_cast<DSP_SAMPLE>(in[i]);
+            x->scratch_in_ptrs[0][i] = static_cast<DSP_SAMPLE>(inL[i]);
+            x->scratch_in_ptrs[1][i] = static_cast<DSP_SAMPLE>(inR[i]);
         }
         // BasicNamToneStack::Process(inputs, numChannels, numFrames) returns
         // a pointer-to-channel-pointers into its own output buffer.
         DSP_SAMPLE **proc_out =
-            x->stack->Process(x->scratch_in_ptrs, 1, (int)sampleframes);
+            x->stack->Process(x->scratch_in_ptrs, 2, (int)sampleframes);
 
-        if (proc_out && proc_out[0]) {
+        if (proc_out && proc_out[0] && proc_out[1]) {
             for (long i = 0; i < sampleframes; ++i) {
-                out[i] = static_cast<double>(proc_out[0][i]);
+                outL[i] = static_cast<double>(proc_out[0][i]);
+                outR[i] = static_cast<double>(proc_out[1][i]);
             }
         } else {
-            for (long i = 0; i < sampleframes; ++i) out[i] = in[i];
+            for (long i = 0; i < sampleframes; ++i) { outL[i] = inL[i]; outR[i] = inR[i]; }
         }
         return;
     }
 #endif
     // Passthrough fallback
-    for (long i = 0; i < sampleframes; ++i) out[i] = in[i];
+    for (long i = 0; i < sampleframes; ++i) { outL[i] = inL[i]; outR[i] = inR[i]; }
 }
 
 // ── Parameter setters ────────────────────────────────────────────────────────
 //
 // Setters are called on the main thread (from live.dial). They store into
-// atomics and schedule a clock_delay to (a) push the values into the NAM
-// stack and (b) emit the params list on the meta outlet. We do NOT touch the
-// NAM stack from the message thread directly — the audio thread could be in
-// Process when the setter fires. clock_delay defers to the scheduler thread,
-// which is serialized with the audio thread by Max.
+// atomics, set params_dirty (the audio thread pushes the values into the NAM
+// stack at the top of its next block) and schedule a clock_delay to emit the
+// params list on the meta outlet. We do NOT touch the NAM stack from the
+// message thread — the audio thread could be in Process when the setter fires.
 
 static void namtone_bass(t_namtone *x, double v)
 {
     x->bass.store(v);
     x->params_dirty.store(true);
+    x->emit_dirty.store(true);
     if (x->param_clock) clock_delay(x->param_clock, 0);
 }
 
@@ -273,6 +298,7 @@ static void namtone_mid(t_namtone *x, double v)
 {
     x->mid.store(v);
     x->params_dirty.store(true);
+    x->emit_dirty.store(true);
     if (x->param_clock) clock_delay(x->param_clock, 0);
 }
 
@@ -280,6 +306,7 @@ static void namtone_treble(t_namtone *x, double v)
 {
     x->treble.store(v);
     x->params_dirty.store(true);
+    x->emit_dirty.store(true);
     if (x->param_clock) clock_delay(x->param_clock, 0);
 }
 
@@ -296,15 +323,11 @@ static void namtone_apply_params(t_namtone *x)
 #endif
 
 // ── Clock tick ───────────────────────────────────────────────────────────────
-// Main/scheduler thread: safe to call outlets and to mutate NAM state.
+// Main/scheduler thread: safe to call outlets. Does not touch the NAM stack.
 
 static void namtone_clock_tick(t_namtone *x)
 {
-    if (!x->params_dirty.exchange(false)) return;
-
-#if NAM_CORE_AVAILABLE
-    namtone_apply_params(x);
-#endif
+    if (!x->emit_dirty.exchange(false)) return;
 
     // Emit (bass, mid, treble) on the meta outlet so eq_curve.jsui can redraw.
     t_atom params[3];

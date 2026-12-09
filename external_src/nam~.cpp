@@ -25,11 +25,16 @@
 //   - NEVER allocate in the audio callback. Scratch buffer allocated in dsp64
 //     based on maxvectorsize.
 //
+// Channels: input is one (mono) signal inlet. Models may have 1 or 2 output
+// channels, as the NAM plugin: a mono model feeds both outputs the same signal,
+// a stereo model feeds L and R from its two outputs.
+//
 // Outlet order (set up innermost-first, which is outermost in the box UI):
-//   0 — (signal) audio out
-//   1 — "latency <samples>" after each load (0 unless resampling)
-//   2 — bang on load-complete
-//   3 — error symbol
+//   0 — (signal) audio out L
+//   1 — (signal) audio out R
+//   2 — "latency <samples>" after each load (0 unless resampling)
+//   3 — bang on load-complete
+//   4 — error symbol
 
 extern "C" {
 #include "ext.h"
@@ -83,7 +88,8 @@ static constexpr int kMaxBlock = 4096;
 // Input level the device is assumed to be fed at, as the NAM plugin.
 static constexpr double kInputDBu = 12.0;
 
-typedef dsp::ResamplingContainer<NAM_SAMPLE, 1, 12> t_resampler;
+typedef dsp::ResamplingContainer<NAM_SAMPLE, 1, 12> t_resampler;          // 1 in -> 1 out
+typedef dsp::ResamplingContainer<NAM_SAMPLE, 1, 12, 2> t_resampler_stereo; // 1 in -> 2 out
 
 // The container's GetLatency() is its warm-up length, not its group delay (44.1k: 27 vs 28.9,
 // 96k: 42 vs 45.0), so a PDC based on it leaves the wet path late. Measure the delay of an
@@ -112,7 +118,9 @@ static long measure_resampler_latency(double modelRate, double hostRate)
 // Everything the audio thread needs for one loaded model.
 struct LoadedModel {
     std::unique_ptr<nam::DSP>   dsp;
-    std::unique_ptr<t_resampler> resampler;   // null unless the model runs at its own rate
+    std::unique_ptr<t_resampler> resampler;   // null unless the model runs at its own rate (mono-out models)
+    std::unique_ptr<t_resampler_stereo> resamplerStereo;  // same, for 2-out models
+    int    outChans = 1;     // model output channels (1 or 2)
     std::function<void(NAM_SAMPLE **, NAM_SAMPLE **, int)> process;  // dsp->process, for the resampler
     double inGain   = 1.0;   // input calibration
     double normGain = 1.0;   // output loudness normalization
@@ -126,9 +134,9 @@ typedef struct _nam {
     t_pxobject  ob;
 
     // Outlets (created innermost-first so outermost = index 0)
-    void       *error_out;          // outlet 3 — error symbol
-    void       *load_complete_out;  // outlet 2 — bang on load-complete
-    void       *meta_out;           // outlet 1 — latency <samples>
+    void       *error_out;          // outlet 4 — error symbol
+    void       *load_complete_out;  // outlet 3 — bang on load-complete
+    void       *meta_out;           // outlet 2 — latency <samples>
 
     // Parameters
     std::atomic<long>   bypass;
@@ -159,7 +167,8 @@ typedef struct _nam {
     // Scratch buffers handed to the model (allocated in dsp64). NAM_SAMPLE is
     // double unless NAM_SAMPLE_FLOAT is defined.
     NAM_SAMPLE *mScratchIn;   // maxvectorsize samples
-    NAM_SAMPLE *mScratchOut;  // maxvectorsize samples
+    NAM_SAMPLE *mScratchOut;  // maxvectorsize samples (L)
+    NAM_SAMPLE *mScratchOut2; // maxvectorsize samples (R; stereo models)
     long        mScratchSize; // allocated size (in samples)
 #endif
 } t_nam;
@@ -225,10 +234,11 @@ static void *nam_new(t_symbol *, long, t_atom *)
 
     // Outlets created innermost-first; the rightmost outlet (highest index
     // in the UI) must be created first.
-    x->error_out         = outlet_new(x, (char *)"symbol"); // outlet 3
-    x->load_complete_out = bangout(x);                       // outlet 2
-    x->meta_out          = outlet_new(x, nullptr);           // outlet 1
-    outlet_new(x, "signal");                                  // outlet 0
+    x->error_out         = outlet_new(x, (char *)"symbol"); // outlet 4
+    x->load_complete_out = bangout(x);                       // outlet 3
+    x->meta_out          = outlet_new(x, nullptr);           // outlet 2
+    outlet_new(x, "signal");                                  // outlet 1 (R)
+    outlet_new(x, "signal");                                  // outlet 0 (L)
 
     x->bypass.store(0);
     x->mNormalize.store(1);     // output normalization on by default (matches plugin)
@@ -249,6 +259,7 @@ static void *nam_new(t_symbol *, long, t_atom *)
     x->mErrorMsg[0] = '\0';
     x->mScratchIn   = nullptr;
     x->mScratchOut  = nullptr;
+    x->mScratchOut2 = nullptr;
     x->mScratchSize = 0;
 
     // Clock for deferred outlet calls from the main thread
@@ -284,8 +295,10 @@ static void nam_free(t_nam *x)
     // Free scratch buffers
     delete[] x->mScratchIn;
     delete[] x->mScratchOut;
+    delete[] x->mScratchOut2;
     x->mScratchIn   = nullptr;
     x->mScratchOut  = nullptr;
+    x->mScratchOut2 = nullptr;
     x->mScratchSize = 0;
 #endif
 }
@@ -295,13 +308,14 @@ static void nam_free(t_nam *x)
 static void nam_assist(t_nam *, void *, long m, long a, char *s)
 {
     if (m == ASSIST_INLET) {
-        snprintf(s, 256, "(signal) audio in / messages: load <path>, reset, bypass 0|1, normalize 0|1, calibrate 0|1, slim 0..1");
+        snprintf(s, 256, "(signal) mono audio in / messages: load <path>, reset, bypass 0|1, normalize 0|1, calibrate 0|1, slim 0..1");
     } else {
         switch (a) {
-            case 0: snprintf(s, 256, "(signal) audio out"); break;
-            case 1: snprintf(s, 256, "latency <samples> after each load"); break;
-            case 2: snprintf(s, 256, "bang on load-complete"); break;
-            case 3: snprintf(s, 256, "error symbol"); break;
+            case 0: snprintf(s, 256, "(signal) audio out L"); break;
+            case 1: snprintf(s, 256, "(signal) audio out R (copy of L for mono models)"); break;
+            case 2: snprintf(s, 256, "latency <samples> after each load"); break;
+            case 3: snprintf(s, 256, "bang on load-complete"); break;
+            case 4: snprintf(s, 256, "error symbol"); break;
         }
     }
 }
@@ -323,8 +337,10 @@ static void nam_dsp64(t_nam *x, t_object *dsp64, short *, double samplerate,
     if (maxvectorsize > x->mScratchSize) {
         delete[] x->mScratchIn;
         delete[] x->mScratchOut;
+        delete[] x->mScratchOut2;
         x->mScratchIn   = new NAM_SAMPLE[maxvectorsize];
         x->mScratchOut  = new NAM_SAMPLE[maxvectorsize];
+        x->mScratchOut2 = new NAM_SAMPLE[maxvectorsize];
         x->mScratchSize = maxvectorsize;
     }
 #endif
@@ -341,6 +357,7 @@ static void nam_perform64(t_nam *x, t_object *, double **ins, long,
 {
     double *in  = ins[0];
     double *out = outs[0];
+    double *outR = outs[1];
 
 #if NAM_CORE_AVAILABLE
     // ── Staged-swap: bring in a freshly loaded model ──────────────────
@@ -367,34 +384,40 @@ static void nam_perform64(t_nam *x, t_object *, double **ins, long,
         // Copy in → scratch (NAM_SAMPLE buffer), applying input calibration.
         NAM_SAMPLE *scratch_in  = x->mScratchIn;
         NAM_SAMPLE *scratch_out = x->mScratchOut;
+        NAM_SAMPLE *scratch_out2 = x->mScratchOut2;
+        NAM_SAMPLE *outPtrs[2] = { scratch_out, scratch_out2 };
         const double inGain = x->mCalibrate.load() ? model->inGain : 1.0;
         for (long i = 0; i < sampleframes; ++i) {
             scratch_in[i] = static_cast<NAM_SAMPLE>(in[i] * inGain);
         }
 
-        // Mono in/out via NAM_SAMPLE** (array of channel pointers).
-        if (model->resampler)
-            model->resampler->ProcessBlock(&scratch_in, &scratch_out, static_cast<int>(sampleframes), model->process);
+        // Mono in, 1 or 2 channels out via NAM_SAMPLE** (array of channel pointers).
+        if (model->resamplerStereo)
+            model->resamplerStereo->ProcessBlock(&scratch_in, outPtrs, static_cast<int>(sampleframes), model->process);
+        else if (model->resampler)
+            model->resampler->ProcessBlock(&scratch_in, outPtrs, static_cast<int>(sampleframes), model->process);
         else
-            model->dsp->process(&scratch_in, &scratch_out, static_cast<int>(sampleframes));
+            model->dsp->process(&scratch_in, outPtrs, static_cast<int>(sampleframes));
 
-        // Copy scratch_out → out, applying the output
+        // Copy scratch_out → out (R = L for mono models), applying the output
         // normalization gain (1.0 when normalization is off or loudness unknown).
         const double g = x->mNormalize.load() ? x->mNormGain.load() : 1.0;
+        const NAM_SAMPLE *srcR = model->outChans == 2 ? scratch_out2 : scratch_out;
         for (long i = 0; i < sampleframes; ++i) {
-            out[i] = static_cast<double>(scratch_out[i]) * g;
+            out[i]  = static_cast<double>(scratch_out[i]) * g;
+            outR[i] = static_cast<double>(srcR[i]) * g;
         }
     } else {
         // Bypass or no model: passthrough
-        for (long i = 0; i < sampleframes; ++i) out[i] = in[i];
+        for (long i = 0; i < sampleframes; ++i) out[i] = outR[i] = in[i];
     }
 
 #else
     // Passthrough fallback — NAM core not available
     if (x->bypass.load()) {
-        for (long i = 0; i < sampleframes; ++i) out[i] = in[i];
+        for (long i = 0; i < sampleframes; ++i) out[i] = outR[i] = in[i];
     } else {
-        for (long i = 0; i < sampleframes; ++i) out[i] = in[i];
+        for (long i = 0; i < sampleframes; ++i) out[i] = outR[i] = in[i];
     }
 #endif
 }
@@ -471,14 +494,20 @@ static void nam_load(t_nam *x, t_symbol *s)
             auto loaded = std::make_unique<LoadedModel>();
             loaded->dsp = nam::get_dsp(j);
             nam::DSP *dsp = loaded->dsp.get();
-            if (dsp->NumInputChannels() != 1 || dsp->NumOutputChannels() != 1)
-                throw std::runtime_error("model must be mono in / mono out");
+            if (dsp->NumInputChannels() != 1 || (dsp->NumOutputChannels() != 1 && dsp->NumOutputChannels() != 2))
+                throw std::runtime_error("model must be mono in / mono or stereo out");
+            loaded->outChans = dsp->NumOutputChannels();
 
             int modelMaxBlock = kMaxBlock;
             if (resample) {
                 loaded->process = [dsp](NAM_SAMPLE **in, NAM_SAMPLE **out, int n) { dsp->process(in, out, n); };
-                loaded->resampler = std::make_unique<t_resampler>(modelRate);
-                loaded->resampler->Reset(hostRate, kMaxBlock);
+                if (loaded->outChans == 2) {
+                    loaded->resamplerStereo = std::make_unique<t_resampler_stereo>(modelRate);
+                    loaded->resamplerStereo->Reset(hostRate, kMaxBlock);
+                } else {
+                    loaded->resampler = std::make_unique<t_resampler>(modelRate);
+                    loaded->resampler->Reset(hostRate, kMaxBlock);
+                }
                 loaded->latency = measure_resampler_latency(modelRate, hostRate);
                 modelMaxBlock = (int)std::ceil(kMaxBlock * modelRate / hostRate);
             }
@@ -496,8 +525,8 @@ static void nam_load(t_nam *x, t_symbol *s)
             loaded->normGain = hasL ? std::pow(10.0, (-18.0 - loud) / 20.0) : 1.0;
             loaded->inGain   = std::pow(10.0, inDB / 20.0);
             object_post((t_object *)x,
-                "nam~: loaded — model %.0f Hz, host %.0f Hz: %s, latency %ld; input cal %+.2f dB, calibrate=%ld; loudness %s%.2f dB, normGain %.3f, normalize=%ld",
-                modelRate, hostRate, rateMode, loaded->latency, inDB, x->mCalibrate.load(),
+                "nam~: loaded — %d out ch, model %.0f Hz, host %.0f Hz: %s, latency %ld; input cal %+.2f dB, calibrate=%ld; loudness %s%.2f dB, normGain %.3f, normalize=%ld",
+                loaded->outChans, modelRate, hostRate, rateMode, loaded->latency, inDB, x->mCalibrate.load(),
                 hasL ? "" : "(none) ", loud, loaded->normGain, x->mNormalize.load());
 
             // Store into the staged slot. The audio thread will pick this up

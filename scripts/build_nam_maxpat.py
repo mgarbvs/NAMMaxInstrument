@@ -4,32 +4,39 @@
 Full NAM + TONE + IR instrument in a single 962 × 166 px device.
 Three sections: NAM Amp Head (320) | Gate + Tone Stack (320) | 2px gap | IR Cabinet (320).
 
-Signal chain:
+Signal chain (input mono-summed; everything after nam~ is stereo — each box
+below has an "_r" twin for the R channel, same controls drive both):
   plugin~ L+R → +~ → *~0.5
-    → in_gain ─┬─► bypass_dry_delay (whole-device bypass dry tap)
+    → in_gain ─┬─► bypass_dry_delay (whole-device bypass dry tap, mono → both sides)
                ├─► nam_dry_delay ─► namgate_trigger~ (gate envelope sidechain)
-               └─► nam~
-                     └─► namgate_gain~ → gate_sel (gate on/off hard bypass)
+               └─► nam~ (outlet 0 = L, outlet 1 = R; mono models give identical L/R)
+                     └─► namgate_gain~ (L) / ng_gain_r (R) → gate_sel (gate on/off hard bypass)
                            gate_sel ──► nam_blend_sum~ inlet 1 (wet)
-                nam_dry_delay ────────► nam_blend_sum~ inlet 0 (dry)
+                nam_dry_delay ────────► nam_blend_sum~ inlet 0 (dry; mono, feeds L and R sums)
                 nam_blend_dial ────────► nam_blend_sum~ inlet 2 (position)
-                nam_blend_sum~ ─┬──► namtone~ → tone_sel inlet 2 (tone wet)
-                                  └──► tone_sel inlet 1 (tone bypass dry)
-                tone_sel ─┬──► irconv~ (wet path)
+                nam_blend_sum~ L/R ─► out_gain inlets 0/1
+                out_gain L/R ─┬──► namtone~ inlets 0/1 → tone_sel inlet 2 (tone wet)
+                              └──► tone_sel inlet 1 (tone bypass dry)
+                tone_sel ─┬──► irconv~ inlets 0/1 (wet path)
                           └──► ir_blend_dry_delay (dry tap, latency-matched)
-                irconv~ ─────────────► ir_blend_sum~ inlet 1 (wet)
+                irconv~ ─────────────► ir_norm → ir_blend_sum~ inlet 1 (wet)
                 ir_blend_dry_delay ──► ir_blend_sum~ inlet 0 (dry)
                 ir_blend_dry_delay ──► ir_sel inlet 1 (IR-off bypass)
                 ir_blend_dial ────────► ir_blend_sum~ inlet 2 (position)
                 ir_blend_sum~ ─────► ir_sel inlet 2 (IR-on blended)
-                ir_sel → dc_block (5 Hz high-pass) → bypass_sel → plugout~ L+R
+                ir_sel → dc_block (5 Hz high-pass) → bypass_sel (L) / bypass_sel_r (R)
+                  → plugout~ inlet 0 = L, inlet 1 = R
 
-PDC: irconv~ outlet 1 "latency N" → ir_blend_dry_delay, and → lat_sum
-     nam~ outlet 1 "latency N"    → nam_dry_delay (gate sidechain + NAM dry tap), and → lat_sum
+Externals: nam~ outlets 0 L, 1 R, 2 latency, 3 load bang, 4 error;
+           namtone~ / irconv~ inlets 0 L (+msgs), 1 R; signal outlets 0 L, 1 R first.
+
+PDC: irconv~ outlet 2 "latency N" → ir_blend_dry_delay (L+R), and → lat_sum
+     nam~ outlet 2 "latency N"    → nam_dry_delay (gate sidechain + NAM dry tap), and → lat_sum
   lat_sum (total) → msg_latency → defer → live.thisdevice, and → bypass_dry_delay
 
 State: nam_state.js (Node-for-Max) + nam_loader.js (Max-JS, 7 outlets).
 """
+import copy
 import json
 import os
 import re
@@ -156,6 +163,17 @@ def newobj(bid, text, x, y, numinlets=1, numoutlets=1, outlettype=None, w=200):
         patching_rect=[x, y, w, 22],
         text=text, varname=bid,
     )
+
+
+def twin(boxes, bid, gap=10):
+    """Append an R-channel copy "<bid>_r" of box bid, placed just to its right."""
+    b = copy.deepcopy(next(x["box"] for x in boxes if x["box"].get("id") == bid))
+    b["id"] = bid + "_r"
+    if "varname" in b:
+        b["varname"] = bid + "_r"
+    r = b["patching_rect"]
+    b["patching_rect"] = [r[0] + r[2] + gap, r[1], r[2], r[3]]
+    boxes.append({"box": b})
 
 
 def msgbox(bid, content, x, y, w=200):
@@ -515,12 +533,12 @@ def build():
 
     # ── nam~ external ─────────────────────────────────────────────────────────
     boxes.append(newobj("nam_ext", "nam~", 30, 160,
-                        numinlets=1, numoutlets=4,
-                        outlettype=["signal", "", "bang", "symbol"], w=60))
+                        numinlets=1, numoutlets=5,
+                        outlettype=["signal", "signal", "", "bang", "symbol"], w=60))
     lines.append(line("in_gain", 0, "nam_ext", 0))
     lines.append(line("jsloader", 4, "nam_ext", 0))  # load messages
 
-    # nam~ outlet 1: "latency N" after each load — non-zero only when the model
+    # nam~ outlet 2: "latency N" after each load — non-zero only when the model
     # is being resampled (host rate not natively handled). nam_dry_delay holds
     # the dry input back by N so the gate sidechain and the NAM dry/wet tap stay
     # aligned with the model's output; N is also added to the PDC total below.
@@ -530,7 +548,7 @@ def build():
                         numinlets=1, numoutlets=2, outlettype=["int", "int"], w=50))
     boxes.append(newobj("nam_dry_delay", "delay~ 96000 0", 130, 190,
                         numinlets=2, numoutlets=1, outlettype=["signal"], w=140))
-    lines.append(line("nam_ext", 1, "route_nam_latency", 0))
+    lines.append(line("nam_ext", 2, "route_nam_latency", 0))
     lines.append(line("route_nam_latency", 0, "nam_lat_trig", 0))
     lines.append(line("nam_lat_trig", 1, "nam_dry_delay", 1))
     lines.append(line("nam_lat_trig", 0, "lat_sum", 0))           # → PDC total
@@ -545,11 +563,11 @@ def build():
         text="(no model loaded)", varname="status_msg",
     ))
     boxes.append(msgbox("msg_nam_loaded", "set Loaded", 30, 186, w=130))
-    lines.append(line("nam_ext", 2, "msg_nam_loaded", 0))
+    lines.append(line("nam_ext", 3, "msg_nam_loaded", 0))
     lines.append(line("msg_nam_loaded", 0, "status_msg", 0))
     boxes.append(newobj("pre_nam_error", "prepend set", 170, 186,
                         numinlets=1, numoutlets=1, outlettype=[""], w=100))
-    lines.append(line("nam_ext", 3, "pre_nam_error", 0))
+    lines.append(line("nam_ext", 4, "pre_nam_error", 0))
     lines.append(line("pre_nam_error", 0, "status_msg", 0))
     lines.append(line("jsloader", 6, "status_msg", 0))
 
@@ -560,9 +578,11 @@ def build():
 
     boxes.append(newobj("bypass_sel", "selector~ 2",
                         1000, 160, numinlets=3, numoutlets=1, outlettype=["signal"], w=100))
-    lines.append(line("bypass_dry_delay", 0, "bypass_sel", 2))  # dry → inlet 2
+    twin(boxes, "bypass_sel")
+    lines.append(line("bypass_dry_delay", 0, "bypass_sel", 2))  # dry (mono) → inlet 2, both sides
+    lines.append(line("bypass_dry_delay", 0, "bypass_sel_r", 2))
     lines.append(line("bypass_sel", 0, "plugout", 0))
-    lines.append(line("bypass_sel", 0, "plugout", 1))
+    lines.append(line("bypass_sel_r", 0, "plugout", 1))
 
     # bypass_toggle [160, 144, 58, 22] — visible button; param lives on bypass_menu
     boxes.append(display_toggle(
@@ -609,6 +629,7 @@ def build():
                         1010, 200, numinlets=2, numoutlets=1, outlettype=["int"], w=40))
     lines.append(line("bypass_menu", 0, "bypass_plus1", 0))
     lines.append(line("bypass_plus1", 0, "bypass_sel", 0))
+    lines.append(line("bypass_plus1", 0, "bypass_sel_r", 0))
 
     # ── Output normalization toggle ───────────────────────────────────────────
     # Visible toggle + hidden live.menu shadow (Push surfaces Off/On), wired to
@@ -787,14 +808,20 @@ def build():
     boxes.append(newobj("ng_gain", "namgate_gain~",
                         30, 250, numinlets=2, numoutlets=1,
                         outlettype=["signal"], w=110))
+    twin(boxes, "ng_gain")  # namgate_gain~ is mono (in * env): second instance for R
     lines.append(line("nam_ext", 0, "ng_gain", 0))
+    lines.append(line("nam_ext", 1, "ng_gain_r", 0))
     lines.append(line("ng_trigger", 1, "ng_gain", 1))
+    lines.append(line("ng_trigger", 1, "ng_gain_r", 1))
 
     boxes.append(newobj("gate_sel", "selector~ 2",
                         30, 280, numinlets=3, numoutlets=1,
                         outlettype=["signal"], w=100))
+    twin(boxes, "gate_sel")
     lines.append(line("nam_ext", 0, "gate_sel", 1))   # gate-OFF dry tap
+    lines.append(line("nam_ext", 1, "gate_sel_r", 1))
     lines.append(line("ng_gain", 0, "gate_sel", 2))   # gate-ON wet
+    lines.append(line("ng_gain_r", 0, "gate_sel_r", 2))
 
     # gate_thresh_dial [374, 92, 50, 52] — TONE section
     boxes.append(live_dial(
@@ -826,6 +853,7 @@ def build():
                         30, 306, numinlets=2, numoutlets=1, outlettype=["int"], w=40))
     lines.append(line("gate_on_menu", 0, "gate_on_plus1", 0))
     lines.append(line("gate_on_plus1", 0, "gate_sel", 0))
+    lines.append(line("gate_on_plus1", 0, "gate_sel_r", 0))
 
     # ── NAM Dry/Wet blend (*~ crossfade) ─────────────────────────────────────
     # nam_blend_dial [320, 92, 50, 52] — TONE section
@@ -848,14 +876,20 @@ def build():
                         80, 354, numinlets=2, numoutlets=1, outlettype=["signal"], w=40))
     boxes.append(newobj("nam_blend_sum", "+~",
                         50, 380, numinlets=2, numoutlets=1, outlettype=["signal"], w=40))
+    twin(boxes, "nam_wet_mul")
+    twin(boxes, "nam_blend_sum")
     lines.append(line("nam_dry_delay", 0, "nam_dry_mul", 0))     # dry signal (model-latency matched)
     lines.append(line("gate_sel", 0, "nam_wet_mul", 0))          # wet signal
+    lines.append(line("gate_sel_r", 0, "nam_wet_mul_r", 0))      # wet signal, R
     lines.append(line("nam_blend_dial", 0, "nam_blend_div", 0))  # 0-100 → /100
     lines.append(line("nam_blend_div", 0, "nam_blend_inv", 0))   # blend → 1-blend
     lines.append(line("nam_blend_div", 0, "nam_wet_mul", 1))     # blend coefficient
+    lines.append(line("nam_blend_div", 0, "nam_wet_mul_r", 1))
     lines.append(line("nam_blend_inv", 0, "nam_dry_mul", 1))     # 1-blend coefficient
     lines.append(line("nam_dry_mul", 0, "nam_blend_sum", 0))
     lines.append(line("nam_wet_mul", 0, "nam_blend_sum", 1))
+    lines.append(line("nam_dry_mul", 0, "nam_blend_sum_r", 0))    # mono dry feeds both sums
+    lines.append(line("nam_wet_mul_r", 0, "nam_blend_sum_r", 1))
 
     # ── EQ curve jsui [320, 0, 320, 90] — TONE section ───────────────────────
     boxes.append(box(
@@ -869,19 +903,23 @@ def build():
     # ── Tone stack (namtone~) ─────────────────────────────────────────────────
     # out_gain sits here in the signal chain: after NAM blend, before TONE/IR
     lines.append(line("nam_blend_sum", 0, "out_gain", 0))
-    lines.append(line("nam_blend_sum", 0, "out_gain", 1))
+    lines.append(line("nam_blend_sum_r", 0, "out_gain", 1))
 
     boxes.append(newobj("tone_ext", "namtone~",
-                        30, 360, numinlets=1, numoutlets=2,
-                        outlettype=["signal", ""], w=80))
+                        30, 360, numinlets=2, numoutlets=3,
+                        outlettype=["signal", "signal", ""], w=80))
     lines.append(line("out_gain", 0, "tone_ext", 0))
-    lines.append(line("tone_ext", 1, "eq_curve_jsui", 0))
+    lines.append(line("out_gain", 1, "tone_ext", 1))
+    lines.append(line("tone_ext", 2, "eq_curve_jsui", 0))
 
     boxes.append(newobj("tone_sel", "selector~ 2",
                         30, 390, numinlets=3, numoutlets=1,
                         outlettype=["signal"], w=100))
+    twin(boxes, "tone_sel")
     lines.append(line("out_gain", 0, "tone_sel", 1))  # tone-OFF dry tap
+    lines.append(line("out_gain", 1, "tone_sel_r", 1))
     lines.append(line("tone_ext", 0, "tone_sel", 2))  # tone-ON wet
+    lines.append(line("tone_ext", 1, "tone_sel_r", 2))
 
     # EQ dials — TONE section
     # 6 dials × 50px + 5 × 4px gaps = 320px (section-local x: 0, 54, 108, 162, 216, 270)
@@ -922,6 +960,7 @@ def build():
                         30, 416, numinlets=2, numoutlets=1, outlettype=["int"], w=40))
     lines.append(line("tone_on_menu", 0, "tonestack_on_plus1", 0))
     lines.append(line("tonestack_on_plus1", 0, "tone_sel", 0))
+    lines.append(line("tonestack_on_plus1", 0, "tone_sel_r", 0))
 
     # ── IR convolution chain ──────────────────────────────────────────────────
     # Buffer names use "---", which Live replaces with a per-device id; a plain
@@ -954,9 +993,10 @@ def build():
     lines.append(line("msg_set_ir", 0, "mconv", 0))
 
     boxes.append(newobj("mconv", "irconv~",
-                        600, 200, numinlets=1, numoutlets=4,
-                        outlettype=["signal", "", "bang", "symbol"], w=80))
+                        600, 200, numinlets=2, numoutlets=5,
+                        outlettype=["signal", "signal", "", "bang", "symbol"], w=80))
     lines.append(line("tone_sel", 0, "mconv", 0))
+    lines.append(line("tone_sel_r", 0, "mconv", 1))
 
     # IR Dry/Wet blend (*~ crossfade)
     boxes.append(live_dial(
@@ -969,7 +1009,9 @@ def build():
     boxes.append(newobj("ir_blend_dry_delay", "delay~ 96000 0",
                         820, 200, numinlets=2, numoutlets=1,
                         outlettype=["signal"], w=140))
+    twin(boxes, "ir_blend_dry_delay")
     lines.append(line("tone_sel", 0, "ir_blend_dry_delay", 0))
+    lines.append(line("tone_sel_r", 0, "ir_blend_dry_delay_r", 0))
 
     # Crossfade: dial 0-100% ÷ 100 → blend (0-1).
     # Output (ir_blend_sum) = ir_blend_dry_delay * (1-blend) + mconv * blend
@@ -983,28 +1025,43 @@ def build():
                         750, 264, numinlets=2, numoutlets=1, outlettype=["signal"], w=40))
     boxes.append(newobj("ir_blend_sum", "+~",
                         720, 290, numinlets=2, numoutlets=1, outlettype=["signal"], w=40))
+    twin(boxes, "ir_dry_mul")
+    twin(boxes, "ir_wet_mul")
+    twin(boxes, "ir_blend_sum")
     lines.append(line("ir_blend_dry_delay", 0, "ir_dry_mul", 0))  # dry signal
+    lines.append(line("ir_blend_dry_delay_r", 0, "ir_dry_mul_r", 0))
     # -18 dB normalization: NAM plugin bakes pow(10,-18*0.05)*48000/sr into IR weights;
     # irconv~ applies the 48000/sr term, the -18 dB is applied here. jsloader outlet 7 sends 0.12589 when IR is loaded,
     # 0.0 when not — so normalization only applies when a file is actually loaded.
     boxes.append(newobj("ir_norm", "*~",
                         700, 270, numinlets=2, numoutlets=1, outlettype=["signal"], w=40))
+    twin(boxes, "ir_norm")
     lines.append(line("mconv", 0, "ir_norm", 0))
+    lines.append(line("mconv", 1, "ir_norm_r", 0))
     lines.append(line("jsloader", 7, "ir_norm", 1))               # norm factor: 0.12589 or 0.0
+    lines.append(line("jsloader", 7, "ir_norm_r", 1))
     lines.append(line("ir_norm", 0, "ir_wet_mul", 0))             # wet signal (normalized)
+    lines.append(line("ir_norm_r", 0, "ir_wet_mul_r", 0))
     lines.append(line("ir_blend_dial", 0, "ir_blend_div", 0))     # 0-100 → /100
     lines.append(line("ir_blend_div", 0, "ir_blend_inv", 0))      # blend → 1-blend
     lines.append(line("ir_blend_div", 0, "ir_wet_mul", 1))        # blend coefficient
+    lines.append(line("ir_blend_div", 0, "ir_wet_mul_r", 1))
     lines.append(line("ir_blend_inv", 0, "ir_dry_mul", 1))        # 1-blend coefficient
+    lines.append(line("ir_blend_inv", 0, "ir_dry_mul_r", 1))
     lines.append(line("ir_dry_mul", 0, "ir_blend_sum", 0))
     lines.append(line("ir_wet_mul", 0, "ir_blend_sum", 1))
+    lines.append(line("ir_dry_mul_r", 0, "ir_blend_sum_r", 0))
+    lines.append(line("ir_wet_mul_r", 0, "ir_blend_sum_r", 1))
 
     # ir_sel — hard IR bypass (selector~ 2)
     boxes.append(newobj("ir_sel", "selector~ 2",
                         600, 270, numinlets=3, numoutlets=1,
                         outlettype=["signal"], w=100))
+    twin(boxes, "ir_sel")
     lines.append(line("ir_blend_dry_delay", 0, "ir_sel", 1))  # IR-off dry tap
+    lines.append(line("ir_blend_dry_delay_r", 0, "ir_sel_r", 1))
     lines.append(line("ir_blend_sum", 0, "ir_sel", 2))      # IR-on blended
+    lines.append(line("ir_blend_sum_r", 0, "ir_sel_r", 2))
 
     # ir_on_toggle [794, 144, 168, 22] — IR section bottom row
     boxes.append(display_toggle(
@@ -1024,6 +1081,7 @@ def build():
                         510, 250, numinlets=2, numoutlets=1, outlettype=["int"], w=40))
     lines.append(line("ir_on_menu", 0, "ir_on_plus1", 0))
     lines.append(line("ir_on_plus1", 0, "ir_sel", 0))
+    lines.append(line("ir_on_plus1", 0, "ir_sel_r", 0))
 
     # ir_sel → DC blocker → bypass_sel. The NAM plugin ends its chain with a
     # 5 Hz first-order high-pass because models can output a DC offset;
@@ -1032,10 +1090,16 @@ def build():
                         600, 300, numinlets=2, numoutlets=1, outlettype=["signal"], w=80))
     boxes.append(newobj("dc_block", "-~",
                         600, 326, numinlets=2, numoutlets=1, outlettype=["signal"], w=40))
+    twin(boxes, "dc_lp")
+    twin(boxes, "dc_block")
     lines.append(line("ir_sel", 0, "dc_lp", 0))
     lines.append(line("ir_sel", 0, "dc_block", 0))
     lines.append(line("dc_lp", 0, "dc_block", 1))
     lines.append(line("dc_block", 0, "bypass_sel", 1))
+    lines.append(line("ir_sel_r", 0, "dc_lp_r", 0))
+    lines.append(line("ir_sel_r", 0, "dc_block_r", 0))
+    lines.append(line("dc_lp_r", 0, "dc_block_r", 1))
+    lines.append(line("dc_block_r", 0, "bypass_sel_r", 1))
 
     # ── PDC (latency reporting) ───────────────────────────────────────────────
     boxes.append(newobj("route_latency", "route latency",
@@ -1054,10 +1118,11 @@ def build():
     boxes.append(newobj("lat_defer", "defer",
                         700, 326, numinlets=1, numoutlets=1, outlettype=[""], w=60))
 
-    lines.append(line("mconv", 1, "route_latency", 0))
+    lines.append(line("mconv", 2, "route_latency", 0))
     lines.append(line("route_latency", 0, "unpack_lat", 0))
     lines.append(line("unpack_lat", 0, "lat_trig", 0))
     lines.append(line("lat_trig", 2, "ir_blend_dry_delay", 1))  # IR dry tap: IR latency only
+    lines.append(line("lat_trig", 2, "ir_blend_dry_delay_r", 1))
     lines.append(line("lat_trig", 1, "lat_sum", 1))
     lines.append(line("lat_trig", 0, "lat_sum", 0))
     lines.append(line("lat_sum", 0, "lat_total_trig", 0))
@@ -1239,7 +1304,15 @@ def build():
     lines.append(line("ir_buf", 1, "msg_push_irbuf", 0))
     lines.append(line("msg_push_irbuf", 0, "push_view", 0))
     # Meters: ~20 Hz peak amplitude of device input / output (nam_push_view.js -> dB bars).
-    for nm, src in (("in", "half"), ("out", "bypass_sel")):
+    # Output peak = max(|L|, |R|): summing would cancel out-of-phase stereo.
+    boxes.append(newobj("push_abs_out", "abs~", 1300, 36, numinlets=1, numoutlets=1, outlettype=["signal"], w=40))
+    boxes.append(newobj("push_abs_out_r", "abs~", 1350, 36, numinlets=1, numoutlets=1, outlettype=["signal"], w=40))
+    boxes.append(newobj("push_max_out", "maximum~", 1300, 36, numinlets=2, numoutlets=1, outlettype=["signal"], w=70))
+    lines.append(line("bypass_sel", 0, "push_abs_out", 0))
+    lines.append(line("bypass_sel_r", 0, "push_abs_out_r", 0))
+    lines.append(line("push_abs_out", 0, "push_max_out", 0))
+    lines.append(line("push_abs_out_r", 0, "push_max_out", 1))
+    for nm, src in (("in", "half"), ("out", "push_max_out")):
         boxes.append(newobj(f"push_peak_{nm}", "peakamp~ 50", 1300, 36, numinlets=2, numoutlets=1,
                             outlettype=["float"], w=90))
         boxes.append(newobj(f"pre_push_{nm}", f"prepend lvl_{nm}", 1300, 36, w=110))

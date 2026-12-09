@@ -1,5 +1,10 @@
 // irconv~.cpp — Max external for partitioned FFT convolution using HISSTools.
 //
+// Stereo (matches the NeuralAmpModelerPlugin): 2 signal inlets (L, R), 2 signal
+// outlets. A stereo IR (buffer~ with 2+ channels, channels 0/1 used) convolves
+// m = 0.5*(inL+inR) with IR ch0 -> out L and with IR ch1 -> out R. A mono IR
+// convolves inL and inR independently with two copies of the same IR.
+//
 // Replacement for the buffir~ stopgap used during M4. multiconvolve~ is not
 // available in the M4L runtime; this external wraps HISSTools::MonoConvolve
 // (the same engine underlying Ableton's bundled multiconvolve~.mxo) to provide
@@ -12,7 +17,7 @@
 //   yet vendored. The guard mirrors the NAM_CORE_AVAILABLE pattern in nam~.cpp.
 //
 // Thread-safety design (mirrors the staged-swap pattern in nam~.cpp):
-//   - mStagedConv holds a freshly configured HISSTools::MonoConvolve* from the
+//   - mStagedConv holds a freshly configured L+R convolver pair (IRPair) from the
 //     "set" message handler (runs on the main/scheduler thread).
 //   - At the TOP of perform64, if mStagedConv is non-null we atomically swap
 //     it into mLiveConv, delete the old convolver, and schedule a deferred
@@ -40,10 +45,12 @@
 //   host rate changes (live.thisdevice does not report rate changes).
 //
 // Outlets (declared innermost/rightmost first per Max convention):
-//   3 — error symbol (rightmost)
-//   2 — load_complete bang
-//   1 — latency/meta messages ("latency <samples>")
-//   0 — signal out (leftmost, declared last via outlet_new(x, "signal"))
+//   4 — error symbol (rightmost)
+//   3 — load_complete bang
+//   2 — latency/meta messages ("latency <samples>")
+//   1 — signal out R
+//   0 — signal out L (leftmost, declared last via outlet_new(x, "signal"))
+// Inlets: 0 = signal L (also messages), 1 = signal R.
 //
 // NOTE on HISSTools include path:
 //   The canonical path inside the vendored submodule is:
@@ -94,13 +101,22 @@ static constexpr long kReportedLatency = 128;
 
 // ── Object struct ─────────────────────────────────────────────────────────────
 
+#if HISSTOOLS_AVAILABLE
+// L and R convolvers staged/swapped together so both change in the same block.
+struct IRPair {
+    HISSTools::MonoConvolve *c[2] = {nullptr, nullptr};
+    bool stereo = false;   // true: stereo IR fed by the mono sum; false: mono IR on L and R independently
+    ~IRPair() { delete c[0]; delete c[1]; }
+};
+#endif
+
 typedef struct _irconv {
     t_pxobject  ob;
 
     // Outlets (created innermost/rightmost first)
-    void       *error_out;        // outlet 3 — error symbol
-    void       *load_complete_out;// outlet 2 — bang on successful IR load
-    void       *meta_out;         // outlet 1 — latency messages
+    void       *error_out;        // outlet 4 — error symbol
+    void       *load_complete_out;// outlet 3 — bang on successful IR load
+    void       *meta_out;         // outlet 2 — latency messages
 
     // Parameters
     std::atomic<long> bypass;
@@ -116,15 +132,16 @@ typedef struct _irconv {
 
 #if HISSTOOLS_AVAILABLE
     // Convolver state — atomic staged-swap (same pattern as nam~.cpp mStagedModel)
-    std::atomic<HISSTools::MonoConvolve *> mLiveConv;    // audio thread owns it
-    std::atomic<HISSTools::MonoConvolve *> mStagedConv;  // ready to swap in
+    std::atomic<IRPair *> mLiveConv;    // audio thread owns it
+    std::atomic<IRPair *> mStagedConv;  // ready to swap in
 
     // Last "set" buffer and the host rate it was prepared for, to re-prepare it when dsp64 sees a new rate
     char       mBuf[256];
     double     mSetRate;
 
     // Scratch buffers sized to maxvectorsize (allocated in dsp64, NOT perform64)
-    float     *mScratchIn;   // double → float conversion
+    float     *mScratchIn;   // double → float conversion (L, or mono sum for a stereo IR)
+    float     *mScratchInR;  // double → float conversion (R)
     float     *mScratchTemp; // required by MonoConvolve::process()
     float     *mScratchOut;  // float → double conversion
     long       mScratchSize;
@@ -175,13 +192,14 @@ static void *irconv_new(t_symbol *, long, t_atom *)
     t_irconv *x = (t_irconv *)object_alloc(s_irconv_class);
     if (!x) return nullptr;
 
-    dsp_setup((t_pxobject *)x, 1);  // 1 signal inlet
+    dsp_setup((t_pxobject *)x, 2);  // 2 signal inlets (L, R)
 
     // Outlets declared rightmost first (highest index = rightmost in UI).
-    x->error_out         = outlet_new(x, (char *)"symbol"); // outlet 3
-    x->load_complete_out = bangout(x);                       // outlet 2
-    x->meta_out          = outlet_new(x, nullptr);           // outlet 1
-    outlet_new(x, "signal");                                  // outlet 0
+    x->error_out         = outlet_new(x, (char *)"symbol"); // outlet 4
+    x->load_complete_out = bangout(x);                       // outlet 3
+    x->meta_out          = outlet_new(x, nullptr);           // outlet 2
+    outlet_new(x, "signal");                                  // outlet 1 (R)
+    outlet_new(x, "signal");                                  // outlet 0 (L)
 
     x->bypass.store(0);
     x->mSampleRate.store(0.0);
@@ -195,6 +213,7 @@ static void *irconv_new(t_symbol *, long, t_atom *)
     x->mLiveConv.store(nullptr);
     x->mStagedConv.store(nullptr);
     x->mScratchIn   = nullptr;
+    x->mScratchInR  = nullptr;
     x->mScratchTemp = nullptr;
     x->mScratchOut  = nullptr;
     x->mScratchSize = 0;
@@ -220,9 +239,11 @@ static void irconv_free(t_irconv *x)
     delete x->mStagedConv.exchange(nullptr);
 
     delete[] x->mScratchIn;
+    delete[] x->mScratchInR;
     delete[] x->mScratchTemp;
     delete[] x->mScratchOut;
     x->mScratchIn   = nullptr;
+    x->mScratchInR  = nullptr;
     x->mScratchTemp = nullptr;
     x->mScratchOut  = nullptr;
     x->mScratchSize = 0;
@@ -235,13 +256,16 @@ static void irconv_assist(t_irconv *, void *, long m, long a, char *s)
 {
     if (m == ASSIST_INLET) {
         snprintf(s, 256,
-            "(signal) audio in / messages: set <buffer_name>, bypass 0|1, report");
+            a == 0
+            ? "(signal) audio in L / messages: set <buffer_name>, bypass 0|1, report"
+            : "(signal) audio in R");
     } else {
         switch (a) {
-            case 0: snprintf(s, 256, "(signal) convolved audio out"); break;
-            case 1: snprintf(s, 256, "latency messages: latency <samples>"); break;
-            case 2: snprintf(s, 256, "bang on IR load-complete"); break;
-            case 3: snprintf(s, 256, "error symbol"); break;
+            case 0: snprintf(s, 256, "(signal) convolved audio out L"); break;
+            case 1: snprintf(s, 256, "(signal) convolved audio out R"); break;
+            case 2: snprintf(s, 256, "latency messages: latency <samples>"); break;
+            case 3: snprintf(s, 256, "bang on IR load-complete"); break;
+            case 4: snprintf(s, 256, "error symbol"); break;
         }
     }
 }
@@ -262,9 +286,11 @@ static void irconv_dsp64(t_irconv *x, t_object *dsp64, short *,
     // allocate here. Never allocate in perform64.
     if (maxvectorsize > x->mScratchSize) {
         delete[] x->mScratchIn;
+        delete[] x->mScratchInR;
         delete[] x->mScratchTemp;
         delete[] x->mScratchOut;
         x->mScratchIn   = new float[maxvectorsize];
+        x->mScratchInR  = new float[maxvectorsize];
         x->mScratchTemp = new float[maxvectorsize];
         x->mScratchOut  = new float[maxvectorsize];
         x->mScratchSize = maxvectorsize;
@@ -284,47 +310,61 @@ static void irconv_perform64(t_irconv *x, t_object *,
                              double **outs, long,
                              long sampleframes, long, void *)
 {
-    double *in  = ins[0];
-    double *out = outs[0];
+    double *inL  = ins[0],  *inR  = ins[1];
+    double *outL = outs[0], *outR = outs[1];
 
 #if HISSTOOLS_AVAILABLE
     // ── Staged-swap: bring in a freshly configured convolver ──────────────
-    HISSTools::MonoConvolve *staged = x->mStagedConv.exchange(nullptr);
+    IRPair *staged = x->mStagedConv.exchange(nullptr);
     if (staged) {
-        HISSTools::MonoConvolve *old = x->mLiveConv.exchange(staged);
+        IRPair *old = x->mLiveConv.exchange(staged);
         delete old;
         x->mPendingLoadNotify.store(true);
         clock_delay(x->mLoadClock, 0);
     }
 
     // ── Process ───────────────────────────────────────────────────────────
-    HISSTools::MonoConvolve *conv = x->mLiveConv.load();
+    IRPair *conv = x->mLiveConv.load();
 
     if (!x->bypass.load() && conv) {
-        // Convert double input → float scratch
-        float *si  = x->mScratchIn;
+        // Convert double input → float scratch. Stereo IR: both channels see the
+        // mono sum (like the plugin); mono IR: L and R stay independent.
+        float *sl  = x->mScratchIn;
+        float *sr  = x->mScratchInR;
         float *st  = x->mScratchTemp;
         float *so  = x->mScratchOut;
-        for (long i = 0; i < sampleframes; ++i)
-            si[i] = static_cast<float>(in[i]);
+        if (conv->stereo) {
+            for (long i = 0; i < sampleframes; ++i)
+                sl[i] = sr[i] = static_cast<float>(0.5 * (inL[i] + inR[i]));
+        } else {
+            for (long i = 0; i < sampleframes; ++i) {
+                sl[i] = static_cast<float>(inL[i]);
+                sr[i] = static_cast<float>(inR[i]);
+            }
+        }
 
         // MonoConvolve::process(in, temp, out, numSamples)
         // temp is an internal working buffer; out receives the result.
-        conv->process(si, st, so, static_cast<uintptr_t>(sampleframes));
-
-        // Convert float result → double output
+        conv->c[0]->process(sl, st, so, static_cast<uintptr_t>(sampleframes));
         for (long i = 0; i < sampleframes; ++i)
-            out[i] = static_cast<double>(so[i]);
+            outL[i] = static_cast<double>(so[i]);
+        conv->c[1]->process(sr, st, so, static_cast<uintptr_t>(sampleframes));
+        for (long i = 0; i < sampleframes; ++i)
+            outR[i] = static_cast<double>(so[i]);
     } else {
         // Bypass or no IR loaded: passthrough
-        for (long i = 0; i < sampleframes; ++i)
-            out[i] = in[i];
+        for (long i = 0; i < sampleframes; ++i) {
+            outL[i] = inL[i];
+            outR[i] = inR[i];
+        }
     }
 
 #else
     // Passthrough fallback — HISSTools not compiled in
-    for (long i = 0; i < sampleframes; ++i)
-        out[i] = in[i];
+    for (long i = 0; i < sampleframes; ++i) {
+        outL[i] = inL[i];
+        outR[i] = inR[i];
+    }
 #endif
 }
 
@@ -353,9 +393,10 @@ static void irconv_clock_tick(t_irconv *x)
 //
 // Message: set <buffer_name>
 //
-// Reads the named buffer~, copies its first channel into a float vector,
-// resamples it to the host rate if needed, constructs a new HISSTools::MonoConvolve configured with that IR, and
-// stages it for the audio thread to swap in on its next block.
+// Reads the named buffer~, copies channel 0 (mono IR) or channels 0 and 1
+// (stereo IR) into float vectors, resamples each to the host rate if needed,
+// constructs an L+R pair of HISSTools::MonoConvolve configured with the IR(s),
+// and stages it for the audio thread to swap in on its next block.
 //
 // Runs on the main/scheduler thread — safe to call buffer_locksamples and
 // to allocate memory.
@@ -419,11 +460,15 @@ static void irconv_set(t_irconv *x, t_symbol *s)
         return;
     }
 
-    // Copy channel 0 only (irconv~ is mono-in / mono-out by design).
+    // 1 channel = mono IR; 2+ channels = stereo IR (channels 0 and 1).
     // Buffer~ interleaves channels: sample[frame * chanCount + chan].
-    std::vector<float> irData(static_cast<size_t>(frameCount));
-    for (long i = 0; i < frameCount; ++i)
-        irData[i] = samples[i * chanCount + 0];
+    const bool stereo = chanCount >= 2;
+    std::vector<float> irData[2];
+    for (int c = 0; c < (stereo ? 2 : 1); ++c) {
+        irData[c].resize(static_cast<size_t>(frameCount));
+        for (long i = 0; i < frameCount; ++i)
+            irData[c][i] = samples[i * chanCount + c];
+    }
 
     buffer_unlocksamples(buf);
     object_free(ref);
@@ -437,19 +482,21 @@ static void irconv_set(t_irconv *x, t_symbol *s)
     snprintf(x->mBuf, sizeof(x->mBuf), "%s", s->s_name);
     x->mSetRate = hostRate;
     if (hostRate > 0.0) {
-        if (irRate > 0.0 && irRate != hostRate) {
-            std::vector<float> padded(irData.size() + 2, 0.0f);
-            std::copy(irData.begin(), irData.end(), padded.begin() + 1);
-            std::vector<float> resampled;
-            dsp::ResampleCubic<float>(padded, irRate, hostRate, 0.0, resampled);
-            irData.swap(resampled);
-        }
         const float srGain = static_cast<float>(48000.0 / hostRate);
-        for (float &v : irData) v *= srGain;
+        for (int c = 0; c < (stereo ? 2 : 1); ++c) {
+            if (irRate > 0.0 && irRate != hostRate) {
+                std::vector<float> padded(irData[c].size() + 2, 0.0f);
+                std::copy(irData[c].begin(), irData[c].end(), padded.begin() + 1);
+                std::vector<float> resampled;
+                dsp::ResampleCubic<float>(padded, irRate, hostRate, 0.0, resampled);
+                irData[c].swap(resampled);
+            }
+            for (float &v : irData[c]) v *= srGain;
+        }
     }
 
     // Clamp to our supported maximum (shouldn't normally be hit).
-    uintptr_t irLen = static_cast<uintptr_t>(irData.size());
+    uintptr_t irLen = static_cast<uintptr_t>(irData[0].size());
     if (irLen > kMaxIRLength) {
         object_warn((t_object *)x,
                     "irconv~: IR length %lu exceeds max %lu; truncating",
@@ -457,21 +504,25 @@ static void irconv_set(t_irconv *x, t_symbol *s)
         irLen = kMaxIRLength;
     }
 
-    // Build a new convolver with kLatencyShort (128 samples of latency).
-    // This is constructed on the main thread; the audio thread swaps it in atomically.
-    HISSTools::MonoConvolve *newConv = nullptr;
+    // Build the L+R convolvers with kLatencyShort (128 samples of latency).
+    // ponytail: mono amp + mono IR does 2x convolution work (R duplicates L); upgrade path = a channel-count message from nam~.
+    // Constructed on the main thread; the audio thread swaps the pair in atomically.
+    IRPair *newConv = new IRPair();
+    newConv->stereo = stereo;
     try {
-        newConv = new HISSTools::MonoConvolve(kMaxIRLength, kLatencyShort);
-        ConvolveError err = newConv->set(irData.data(), irLen, false);
-        if (err != CONVOLVE_ERR_NONE) {
-            delete newConv;
-            snprintf(x->mErrorMsg, sizeof(x->mErrorMsg),
-                     "irconv~: HISSTools set() error %d for buffer '%s'",
-                     (int)err, s->s_name);
-            object_error((t_object *)x, "%s", x->mErrorMsg);
-            x->mPendingErrorNotify.store(true);
-            clock_delay(x->mLoadClock, 0);
-            return;
+        for (int c = 0; c < 2; ++c) {
+            newConv->c[c] = new HISSTools::MonoConvolve(kMaxIRLength, kLatencyShort);
+            ConvolveError err = newConv->c[c]->set(irData[stereo ? c : 0].data(), irLen, false);
+            if (err != CONVOLVE_ERR_NONE) {
+                delete newConv;
+                snprintf(x->mErrorMsg, sizeof(x->mErrorMsg),
+                         "irconv~: HISSTools set() error %d for buffer '%s'",
+                         (int)err, s->s_name);
+                object_error((t_object *)x, "%s", x->mErrorMsg);
+                x->mPendingErrorNotify.store(true);
+                clock_delay(x->mLoadClock, 0);
+                return;
+            }
         }
     } catch (const std::exception &e) {
         delete newConv;
@@ -486,12 +537,12 @@ static void irconv_set(t_irconv *x, t_symbol *s)
 
     // Stage the new convolver. If the audio thread hasn't consumed the previous
     // staged one yet (rapid successive calls), delete it here.
-    HISSTools::MonoConvolve *old_staged = x->mStagedConv.exchange(newConv);
+    IRPair *old_staged = x->mStagedConv.exchange(newConv);
     delete old_staged;
 
     object_post((t_object *)x,
-                "irconv~: staged new convolver for buffer '%s' (%ld frames, %.0f Hz -> %.0f Hz)",
-                s->s_name, (long)irLen, irRate, hostRate);
+                "irconv~: staged new %s convolver for buffer '%s' (%ld frames, %.0f Hz -> %.0f Hz)",
+                stereo ? "stereo" : "mono", s->s_name, (long)irLen, irRate, hostRate);
 
 #else
     object_post((t_object *)x,

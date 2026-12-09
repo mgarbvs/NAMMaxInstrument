@@ -59,8 +59,7 @@ typedef struct _namgate_trigger {
     std::atomic<double> release;     // seconds (close time)
     std::atomic<double> holdtime;    // seconds
 
-    std::atomic<bool>   params_dirty;
-    void               *param_clock;
+    std::atomic<bool>   params_dirty;   // set by setters, drained at top of perform64
 
 #if NAM_CORE_AVAILABLE
     dsp::noise_gate::Trigger *trigger;
@@ -87,7 +86,6 @@ static void  ng_ratio(t_namgate_trigger *, double);
 static void  ng_attack(t_namgate_trigger *, double);
 static void  ng_release(t_namgate_trigger *, double);
 static void  ng_holdtime(t_namgate_trigger *, double);
-static void  ng_clock_tick(t_namgate_trigger *);
 
 #if NAM_CORE_AVAILABLE
 static void  ng_apply_params(t_namgate_trigger *);
@@ -128,8 +126,6 @@ static void *ng_new(t_symbol *, long, t_atom *)
     x->holdtime.store(0.01);
     x->params_dirty.store(true);
 
-    x->param_clock = clock_new(x, (method)ng_clock_tick);
-
 #if NAM_CORE_AVAILABLE
     x->trigger             = new dsp::noise_gate::Trigger();
     x->current_sample_rate = 0.0;
@@ -143,12 +139,6 @@ static void *ng_new(t_symbol *, long, t_atom *)
 static void ng_free(t_namgate_trigger *x)
 {
     dsp_free((t_pxobject *)x);
-
-    if (x->param_clock) {
-        clock_unset(x->param_clock);
-        freeobject((t_object *)x->param_clock);
-        x->param_clock = nullptr;
-    }
 
 #if NAM_CORE_AVAILABLE
     delete x->trigger;
@@ -202,6 +192,10 @@ static void ng_perform64(t_namgate_trigger *x, t_object *, double **ins, long,
 
 #if NAM_CORE_AVAILABLE
     if (x->trigger && x->scratch_in) {
+        // Apply parameter changes at the top of the block, like the plugin's
+        // per-block mNoiseGateTrigger.SetParams.
+        if (x->params_dirty.exchange(false)) ng_apply_params(x);
+
         // Copy mono input into scratch (DSP_SAMPLE = double in this build);
         // Trigger::Process returns the input passthrough on its return value,
         // and stores the per-sample gain reduction in dB internally.
@@ -239,13 +233,13 @@ static void ng_perform64(t_namgate_trigger *x, t_object *, double **ins, long,
 }
 
 // ── Parameter setters ────────────────────────────────────────────────────────
-// Setters defer to clock_tick so the NAM trigger is only mutated on the
-// scheduler thread (serialized with the audio thread by Max).
+// Setters store atomics and flag dirty; the audio thread applies them to the
+// NAM trigger at the top of the next perform64 (no clock, no cross-thread
+// mutation of the trigger).
 
 static void ng_set(t_namgate_trigger *x)
 {
     x->params_dirty.store(true);
-    if (x->param_clock) clock_delay(x->param_clock, 0);
 }
 
 static void ng_threshold(t_namgate_trigger *x, double v) { x->threshold.store(v); ng_set(x); }
@@ -274,11 +268,3 @@ static void ng_apply_params(t_namgate_trigger *x)
     x->trigger->SetParams(params);
 }
 #endif
-
-static void ng_clock_tick(t_namgate_trigger *x)
-{
-    if (!x->params_dirty.exchange(false)) return;
-#if NAM_CORE_AVAILABLE
-    ng_apply_params(x);
-#endif
-}

@@ -215,6 +215,10 @@ if(NAM_CORE_AVAILABLE)
         "${NAM_CORE_DIR}"         # makes <NAM/dsp.h> resolvable
         "${NAM_CORE_DIR}/Dependencies/AudioDSPTools"  # <dsp/ResamplingContainer/...> (header-only)
     )
+    if(NAM_PLUGIN_TONESTACK_AVAILABLE)
+        # The plugin's AudioDSPTools (v0.2.1+) has the 1-in/2-out ResamplingContainer stereo models need; prefer it.
+        target_include_directories(nam_tilde BEFORE PRIVATE "${NAM_PLUGIN_DIR}/AudioDSPTools")
+    endif()
     if(EIGEN_AVAILABLE)
         target_include_directories(nam_tilde PRIVATE "${EIGEN_DIR}")
     endif()

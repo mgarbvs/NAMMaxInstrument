@@ -370,8 +370,9 @@
 					"id": "nam_ext",
 					"maxclass": "newobj",
 					"numinlets": 1,
-					"numoutlets": 4,
+					"numoutlets": 5,
 					"outlettype": [
+						"signal",
 						"signal",
 						"",
 						"bang",
@@ -546,6 +547,25 @@
 					],
 					"text": "selector~ 2",
 					"varname": "bypass_sel"
+				}
+			},
+			{
+				"box": {
+					"id": "bypass_sel_r",
+					"maxclass": "newobj",
+					"numinlets": 3,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						1110,
+						160,
+						100,
+						22
+					],
+					"text": "selector~ 2",
+					"varname": "bypass_sel_r"
 				}
 			},
 			{
@@ -3243,6 +3263,25 @@
 			},
 			{
 				"box": {
+					"id": "ng_gain_r",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						150,
+						250,
+						110,
+						22
+					],
+					"text": "namgate_gain~",
+					"varname": "ng_gain_r"
+				}
+			},
+			{
+				"box": {
 					"id": "gate_sel",
 					"maxclass": "newobj",
 					"numinlets": 3,
@@ -3258,6 +3297,25 @@
 					],
 					"text": "selector~ 2",
 					"varname": "gate_sel"
+				}
+			},
+			{
+				"box": {
+					"id": "gate_sel_r",
+					"maxclass": "newobj",
+					"numinlets": 3,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						140,
+						280,
+						100,
+						22
+					],
+					"text": "selector~ 2",
+					"varname": "gate_sel_r"
 				}
 			},
 			{
@@ -3580,6 +3638,44 @@
 			},
 			{
 				"box": {
+					"id": "nam_wet_mul_r",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						130,
+						354,
+						40,
+						22
+					],
+					"text": "*~",
+					"varname": "nam_wet_mul_r"
+				}
+			},
+			{
+				"box": {
+					"id": "nam_blend_sum_r",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						100,
+						380,
+						40,
+						22
+					],
+					"text": "+~",
+					"varname": "nam_blend_sum_r"
+				}
+			},
+			{
+				"box": {
 					"id": "eq_curve_jsui",
 					"maxclass": "jsui",
 					"numinlets": 1,
@@ -3608,9 +3704,10 @@
 				"box": {
 					"id": "tone_ext",
 					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 2,
+					"numinlets": 2,
+					"numoutlets": 3,
 					"outlettype": [
+						"signal",
 						"signal",
 						""
 					],
@@ -3641,6 +3738,25 @@
 					],
 					"text": "selector~ 2",
 					"varname": "tone_sel"
+				}
+			},
+			{
+				"box": {
+					"id": "tone_sel_r",
+					"maxclass": "newobj",
+					"numinlets": 3,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						140,
+						390,
+						100,
+						22
+					],
+					"text": "selector~ 2",
+					"varname": "tone_sel_r"
 				}
 			},
 			{
@@ -4087,9 +4203,10 @@
 				"box": {
 					"id": "mconv",
 					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 4,
+					"numinlets": 2,
+					"numoutlets": 5,
 					"outlettype": [
+						"signal",
 						"signal",
 						"",
 						"bang",
@@ -4164,6 +4281,25 @@
 					],
 					"text": "delay~ 96000 0",
 					"varname": "ir_blend_dry_delay"
+				}
+			},
+			{
+				"box": {
+					"id": "ir_blend_dry_delay_r",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						970,
+						200,
+						140,
+						22
+					],
+					"text": "delay~ 96000 0",
+					"varname": "ir_blend_dry_delay_r"
 				}
 			},
 			{
@@ -4263,6 +4399,63 @@
 			},
 			{
 				"box": {
+					"id": "ir_dry_mul_r",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						750,
+						264,
+						40,
+						22
+					],
+					"text": "*~",
+					"varname": "ir_dry_mul_r"
+				}
+			},
+			{
+				"box": {
+					"id": "ir_wet_mul_r",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						800,
+						264,
+						40,
+						22
+					],
+					"text": "*~",
+					"varname": "ir_wet_mul_r"
+				}
+			},
+			{
+				"box": {
+					"id": "ir_blend_sum_r",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						770,
+						290,
+						40,
+						22
+					],
+					"text": "+~",
+					"varname": "ir_blend_sum_r"
+				}
+			},
+			{
+				"box": {
 					"id": "ir_norm",
 					"maxclass": "newobj",
 					"numinlets": 2,
@@ -4282,6 +4475,25 @@
 			},
 			{
 				"box": {
+					"id": "ir_norm_r",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						750,
+						270,
+						40,
+						22
+					],
+					"text": "*~",
+					"varname": "ir_norm_r"
+				}
+			},
+			{
+				"box": {
 					"id": "ir_sel",
 					"maxclass": "newobj",
 					"numinlets": 3,
@@ -4297,6 +4509,25 @@
 					],
 					"text": "selector~ 2",
 					"varname": "ir_sel"
+				}
+			},
+			{
+				"box": {
+					"id": "ir_sel_r",
+					"maxclass": "newobj",
+					"numinlets": 3,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						710,
+						270,
+						100,
+						22
+					],
+					"text": "selector~ 2",
+					"varname": "ir_sel_r"
 				}
 			},
 			{
@@ -4455,6 +4686,44 @@
 					],
 					"text": "-~",
 					"varname": "dc_block"
+				}
+			},
+			{
+				"box": {
+					"id": "dc_lp_r",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						690,
+						300,
+						80,
+						22
+					],
+					"text": "onepole~ 5.",
+					"varname": "dc_lp_r"
+				}
+			},
+			{
+				"box": {
+					"id": "dc_block_r",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						650,
+						326,
+						40,
+						22
+					],
+					"text": "-~",
+					"varname": "dc_block_r"
 				}
 			},
 			{
@@ -5568,6 +5837,63 @@
 			},
 			{
 				"box": {
+					"id": "push_abs_out",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						1300,
+						36,
+						40,
+						22
+					],
+					"text": "abs~",
+					"varname": "push_abs_out"
+				}
+			},
+			{
+				"box": {
+					"id": "push_abs_out_r",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						1350,
+						36,
+						40,
+						22
+					],
+					"text": "abs~",
+					"varname": "push_abs_out_r"
+				}
+			},
+			{
+				"box": {
+					"id": "push_max_out",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						"signal"
+					],
+					"patching_rect": [
+						1300,
+						36,
+						70,
+						22
+					],
+					"text": "maximum~",
+					"varname": "push_max_out"
+				}
+			},
+			{
+				"box": {
 					"id": "push_peak_in",
 					"maxclass": "newobj",
 					"numinlets": 2,
@@ -5852,7 +6178,7 @@
 				"patchline": {
 					"source": [
 						"nam_ext",
-						1
+						2
 					],
 					"destination": [
 						"route_nam_latency",
@@ -5912,7 +6238,7 @@
 				"patchline": {
 					"source": [
 						"nam_ext",
-						2
+						3
 					],
 					"destination": [
 						"msg_nam_loaded",
@@ -5936,7 +6262,7 @@
 				"patchline": {
 					"source": [
 						"nam_ext",
-						3
+						4
 					],
 					"destination": [
 						"pre_nam_error",
@@ -5995,6 +6321,18 @@
 			{
 				"patchline": {
 					"source": [
+						"bypass_dry_delay",
+						0
+					],
+					"destination": [
+						"bypass_sel_r",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"bypass_sel",
 						0
 					],
@@ -6007,7 +6345,7 @@
 			{
 				"patchline": {
 					"source": [
-						"bypass_sel",
+						"bypass_sel_r",
 						0
 					],
 					"destination": [
@@ -6132,6 +6470,18 @@
 					],
 					"destination": [
 						"bypass_sel",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"bypass_plus1",
+						0
+					],
+					"destination": [
+						"bypass_sel_r",
 						0
 					]
 				}
@@ -7147,11 +7497,35 @@
 			{
 				"patchline": {
 					"source": [
+						"nam_ext",
+						1
+					],
+					"destination": [
+						"ng_gain_r",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"ng_trigger",
 						1
 					],
 					"destination": [
 						"ng_gain",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"ng_trigger",
+						1
+					],
+					"destination": [
+						"ng_gain_r",
 						1
 					]
 				}
@@ -7171,11 +7545,35 @@
 			{
 				"patchline": {
 					"source": [
+						"nam_ext",
+						1
+					],
+					"destination": [
+						"gate_sel_r",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"ng_gain",
 						0
 					],
 					"destination": [
 						"gate_sel",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"ng_gain_r",
+						0
+					],
+					"destination": [
+						"gate_sel_r",
 						2
 					]
 				}
@@ -7279,6 +7677,18 @@
 			{
 				"patchline": {
 					"source": [
+						"gate_on_plus1",
+						0
+					],
+					"destination": [
+						"gate_sel_r",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"nam_dry_delay",
 						0
 					],
@@ -7296,6 +7706,18 @@
 					],
 					"destination": [
 						"nam_wet_mul",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"gate_sel_r",
+						0
+					],
+					"destination": [
+						"nam_wet_mul_r",
 						0
 					]
 				}
@@ -7339,6 +7761,18 @@
 			{
 				"patchline": {
 					"source": [
+						"nam_blend_div",
+						0
+					],
+					"destination": [
+						"nam_wet_mul_r",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"nam_blend_inv",
 						0
 					],
@@ -7375,6 +7809,30 @@
 			{
 				"patchline": {
 					"source": [
+						"nam_dry_mul",
+						0
+					],
+					"destination": [
+						"nam_blend_sum_r",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"nam_wet_mul_r",
+						0
+					],
+					"destination": [
+						"nam_blend_sum_r",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"nam_blend_sum",
 						0
 					],
@@ -7387,7 +7845,7 @@
 			{
 				"patchline": {
 					"source": [
-						"nam_blend_sum",
+						"nam_blend_sum_r",
 						0
 					],
 					"destination": [
@@ -7411,8 +7869,20 @@
 			{
 				"patchline": {
 					"source": [
+						"out_gain",
+						1
+					],
+					"destination": [
 						"tone_ext",
 						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"tone_ext",
+						2
 					],
 					"destination": [
 						"eq_curve_jsui",
@@ -7435,11 +7905,35 @@
 			{
 				"patchline": {
 					"source": [
+						"out_gain",
+						1
+					],
+					"destination": [
+						"tone_sel_r",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"tone_ext",
 						0
 					],
 					"destination": [
 						"tone_sel",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"tone_ext",
+						1
+					],
+					"destination": [
+						"tone_sel_r",
 						2
 					]
 				}
@@ -7591,6 +8085,18 @@
 			{
 				"patchline": {
 					"source": [
+						"tonestack_on_plus1",
+						0
+					],
+					"destination": [
+						"tone_sel_r",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"jsloader",
 						5
 					],
@@ -7699,11 +8205,35 @@
 			{
 				"patchline": {
 					"source": [
+						"tone_sel_r",
+						0
+					],
+					"destination": [
+						"mconv",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"tone_sel",
 						0
 					],
 					"destination": [
 						"ir_blend_dry_delay",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"tone_sel_r",
+						0
+					],
+					"destination": [
+						"ir_blend_dry_delay_r",
 						0
 					]
 				}
@@ -7723,11 +8253,35 @@
 			{
 				"patchline": {
 					"source": [
+						"ir_blend_dry_delay_r",
+						0
+					],
+					"destination": [
+						"ir_dry_mul_r",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"mconv",
 						0
 					],
 					"destination": [
 						"ir_norm",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"mconv",
+						1
+					],
+					"destination": [
+						"ir_norm_r",
 						0
 					]
 				}
@@ -7747,11 +8301,35 @@
 			{
 				"patchline": {
 					"source": [
+						"jsloader",
+						7
+					],
+					"destination": [
+						"ir_norm_r",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"ir_norm",
 						0
 					],
 					"destination": [
 						"ir_wet_mul",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"ir_norm_r",
+						0
+					],
+					"destination": [
+						"ir_wet_mul_r",
 						0
 					]
 				}
@@ -7795,11 +8373,35 @@
 			{
 				"patchline": {
 					"source": [
+						"ir_blend_div",
+						0
+					],
+					"destination": [
+						"ir_wet_mul_r",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"ir_blend_inv",
 						0
 					],
 					"destination": [
 						"ir_dry_mul",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"ir_blend_inv",
+						0
+					],
+					"destination": [
+						"ir_dry_mul_r",
 						1
 					]
 				}
@@ -7831,6 +8433,30 @@
 			{
 				"patchline": {
 					"source": [
+						"ir_dry_mul_r",
+						0
+					],
+					"destination": [
+						"ir_blend_sum_r",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"ir_wet_mul_r",
+						0
+					],
+					"destination": [
+						"ir_blend_sum_r",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"ir_blend_dry_delay",
 						0
 					],
@@ -7843,11 +8469,35 @@
 			{
 				"patchline": {
 					"source": [
+						"ir_blend_dry_delay_r",
+						0
+					],
+					"destination": [
+						"ir_sel_r",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"ir_blend_sum",
 						0
 					],
 					"destination": [
 						"ir_sel",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"ir_blend_sum_r",
+						0
+					],
+					"destination": [
+						"ir_sel_r",
 						2
 					]
 				}
@@ -7927,6 +8577,18 @@
 			{
 				"patchline": {
 					"source": [
+						"ir_on_plus1",
+						0
+					],
+					"destination": [
+						"ir_sel_r",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"ir_sel",
 						0
 					],
@@ -7975,8 +8637,56 @@
 			{
 				"patchline": {
 					"source": [
-						"mconv",
+						"ir_sel_r",
+						0
+					],
+					"destination": [
+						"dc_lp_r",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"ir_sel_r",
+						0
+					],
+					"destination": [
+						"dc_block_r",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"dc_lp_r",
+						0
+					],
+					"destination": [
+						"dc_block_r",
 						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"dc_block_r",
+						0
+					],
+					"destination": [
+						"bypass_sel_r",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"mconv",
+						2
 					],
 					"destination": [
 						"route_latency",
@@ -8016,6 +8726,18 @@
 					],
 					"destination": [
 						"ir_blend_dry_delay",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"lat_trig",
+						2
+					],
+					"destination": [
+						"ir_blend_dry_delay_r",
 						1
 					]
 				}
@@ -8623,6 +9345,54 @@
 			{
 				"patchline": {
 					"source": [
+						"bypass_sel",
+						0
+					],
+					"destination": [
+						"push_abs_out",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"bypass_sel_r",
+						0
+					],
+					"destination": [
+						"push_abs_out_r",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"push_abs_out",
+						0
+					],
+					"destination": [
+						"push_max_out",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"push_abs_out_r",
+						0
+					],
+					"destination": [
+						"push_max_out",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"half",
 						0
 					],
@@ -8659,7 +9429,7 @@
 			{
 				"patchline": {
 					"source": [
-						"bypass_sel",
+						"push_max_out",
 						0
 					],
 					"destination": [
