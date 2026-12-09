@@ -470,6 +470,35 @@ function _namHasCab(abspath) {
     }
 }
 
+// ─── NAM stereo tag (2 output channels, from model config) ───────────
+// Output count is the last out_channels/head_size in the first config, before
+// the first "weights" (Linear/LSTM/ConvNet: config.out_channels; WaveNet: the
+// last layer head or post-head). head1x1 is internal to a layer, so skip it.
+
+function _isStereoHead(head) {
+    if (!head) return false;
+    var w = head.indexOf('"weights"');
+    var cfg = (w === -1 ? head : head.slice(0, w)).replace(/"head1x1"\s*:\s*\{[^}]*\}/g, "");
+    var re = /"(?:out_channels|head_size)"\s*:\s*(\d+)/g, m, last = "";
+    while ((m = re.exec(cfg))) last = m[1];
+    return last === "2";
+}
+
+// Same head-read/error-safe contract as _namArch.
+function _namIsStereo(abspath) {
+    if (typeof File !== "function") return false;
+    var f = null;
+    try {
+        f = new File(abspath, "read");
+        if (!f.isopen) return false;
+        return _isStereoHead(f.readstring(32768));
+    } catch (e) {
+        return false;
+    } finally {
+        if (f && f.isopen) f.close();
+    }
+}
+
 // ─── Umenu population ─────────────────────────────────────────────────
 // The category/model/IR menus are umenu (not live.menu) for the computer UI.
 // Push 3 uses hidden live.menu shadows (enum, "1"…"100" initial).
@@ -534,6 +563,7 @@ function _populate_nam_models(idx) {
         var arch = _namArch(nam_models[i].abspath);
         if (arch) nam_models[i].name = nam_models[i].name + " [" + arch + "]";
         if (_namHasCab(nam_models[i].abspath)) nam_models[i].name = nam_models[i].name + " [+CAB]";
+        if (_namIsStereo(nam_models[i].abspath)) nam_models[i].name = nam_models[i].name + " [stereo]";
     }
     if (nam_models.length === 0) {
         outlet(OUT_NAM_MODEL, "clear");
@@ -952,6 +982,7 @@ if (typeof module !== "undefined" && module.exports) {
             archFromHead: _archFromHead,
             gearTypeFromHead: _gearTypeFromHead,
             hasBakedCab: _hasBakedCab,
+            isStereoHead: _isStereoHead,
             getTrimPrefixNam: function() { return trim_prefix_nam; },
             getTrimPrefixIr: function() { return trim_prefix_ir; },
             setPatcherForTest: function(p) { _patcher = p; },

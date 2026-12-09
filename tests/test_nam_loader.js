@@ -347,6 +347,16 @@ function reset() {
     assertEq(hasCab(""), false, "unknown gear_type has no cab");
 })();
 
+// 14b. Stereo tag from model config (2 output channels)
+(function() {
+    var st = loader._internals.isStereoHead;
+    assertEq(st('{"architecture":"Linear","config":{"in_channels":1,"out_channels":2},"weights":[1,-1]}'), true, "Linear out_channels 2");
+    assertEq(st('{"config":{"layers":[{"head":{"out_channels":1},"head1x1":{"active":true,"out_channels":2}}]},"weights":[]}'), false, "head1x1 is internal");
+    assertEq(st('{"config":{"layers":[{"head_size":8},{"head_size":2}]},"weights":[]}'), true, "last legacy head_size");
+    assertEq(st('{"config":{"layers":[{"head_size":8},{"head_size":1}]},"weights":[{"out_channels":2}]}'), false, "ignores past weights");
+    assertEq(st(""), false, "empty head → mono");
+})();
+
 // 15. Rack preset: each device's own restored live.drop wins over the shared
 //     state.json relpath (last pick by *any* instance). Live copies preset files
 //     into User Library/Imported, so the path isn't under the NAM/IR roots.

@@ -1533,6 +1533,7 @@
 								"Marshall 1960BV V30 and G12T75",
 								"Mesa Boogie Mark IIc+",
 								"Roland JC 120B Jazz Chorus",
+								"Roland JC120 Jazz Chorus",
 								"UOZ BOD-1\u3000A2"
 							],
 							"parameter_initial_enable": 1,
@@ -2573,8 +2574,12 @@
 							"parameter_shortname": "Model16",
 							"parameter_type": 2,
 							"parameter_enum": [
-								"D3_O3_C10",
-								"D6_O6_C10"
+								"JC120_BRIGHT",
+								"JC120_CLEAN",
+								"JC120_Stereo_BRIGHT",
+								"JC120_Stereo_CLEAN",
+								"JC120_Stereo_WARM",
+								"JC120_WARM"
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
@@ -2606,6 +2611,61 @@
 			},
 			{
 				"box": {
+					"id": "Model17",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"int",
+						"bang"
+					],
+					"patching_rect": [
+						940,
+						788,
+						60,
+						22
+					],
+					"parameter_enable": 1,
+					"hidden": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "NAM Model 17",
+							"parameter_shortname": "Model17",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"D3_O3_C10",
+								"D6_O6_C10"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"varname": "Model17"
+				}
+			},
+			{
+				"box": {
+					"id": "pre_push_Model17",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						940,
+						812,
+						270,
+						22
+					],
+					"text": "prepend select_nam_model_by_push",
+					"varname": "pre_push_Model17"
+				}
+			},
+			{
+				"box": {
 					"id": "IRFile0",
 					"maxclass": "live.menu",
 					"numinlets": 1,
@@ -2616,7 +2676,7 @@
 					],
 					"patching_rect": [
 						940,
-						828,
+						852,
 						60,
 						22
 					],
@@ -2651,7 +2711,7 @@
 					],
 					"patching_rect": [
 						940,
-						852,
+						876,
 						260,
 						22
 					],
@@ -2671,7 +2731,7 @@
 					],
 					"patching_rect": [
 						940,
-						852,
+						876,
 						60,
 						22
 					],
@@ -2749,7 +2809,7 @@
 					],
 					"patching_rect": [
 						940,
-						876,
+						900,
 						260,
 						22
 					],
@@ -2769,7 +2829,7 @@
 					],
 					"patching_rect": [
 						940,
-						876,
+						900,
 						60,
 						22
 					],
@@ -2810,7 +2870,7 @@
 					],
 					"patching_rect": [
 						940,
-						900,
+						924,
 						260,
 						22
 					],
@@ -2830,7 +2890,7 @@
 					],
 					"patching_rect": [
 						940,
-						900,
+						924,
 						60,
 						22
 					],
@@ -2870,7 +2930,7 @@
 					],
 					"patching_rect": [
 						940,
-						924,
+						948,
 						260,
 						22
 					],
@@ -2890,7 +2950,7 @@
 					],
 					"patching_rect": [
 						940,
-						924,
+						948,
 						60,
 						22
 					],
@@ -2927,7 +2987,7 @@
 					],
 					"patching_rect": [
 						940,
-						948,
+						972,
 						260,
 						22
 					],
@@ -2947,7 +3007,7 @@
 					],
 					"patching_rect": [
 						940,
-						948,
+						972,
 						60,
 						22
 					],
@@ -2984,7 +3044,7 @@
 					],
 					"patching_rect": [
 						940,
-						972,
+						996,
 						260,
 						22
 					],
@@ -3004,7 +3064,7 @@
 					],
 					"patching_rect": [
 						940,
-						972,
+						996,
 						60,
 						22
 					],
@@ -3048,7 +3108,7 @@
 					],
 					"patching_rect": [
 						940,
-						996,
+						1020,
 						260,
 						22
 					],
@@ -3068,7 +3128,7 @@
 					],
 					"patching_rect": [
 						940,
-						996,
+						1020,
 						60,
 						22
 					],
@@ -3102,7 +3162,7 @@
 					],
 					"patching_rect": [
 						940,
-						1020,
+						1044,
 						260,
 						22
 					],
@@ -7245,6 +7305,30 @@
 			{
 				"patchline": {
 					"source": [
+						"Model17",
+						0
+					],
+					"destination": [
+						"pre_push_Model17",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"pre_push_Model17",
+						0
+					],
+					"destination": [
+						"jsloader",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"IRFile0",
 						0
 					],
@@ -9622,6 +9706,11 @@
 			"Model16": [
 				"NAM Model 16",
 				"Model16",
+				0
+			],
+			"Model17": [
+				"NAM Model 17",
+				"Model17",
 				0
 			],
 			"IRFile0": [
